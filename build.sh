@@ -1,0 +1,3 @@
+#!/bin/bash
+cd "$(dirname "$0")"; { cat src/00_head.html; for f in 01_util 02_worldgen 03_defs 04_sim 05_models 06_render 07_audio 08_art 09_ui 09b_guide 10_main; do cat src/$f.js; done; printf '</script>\n</body>\n</html>\n'; } > elavamavale.html
+sed -n '/^<script>/,/^<\/script>/p' elavamavale.html | sed '1d;$d' > /tmp/chk.js; node --check /tmp/chk.js && wc -c elavamavale.html
