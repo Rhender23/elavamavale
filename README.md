@@ -4,7 +4,9 @@ A village builder with a touch of light horror. Build by day, keep your people s
 
 ## Play
 
-Open `elavamavale.html` in a browser that supports WebGL 2. It is one file and works offline, on phones and computers. The game saves itself in the browser.
+**[Play it in your browser](https://rhender23.github.io/elavamavale/)**
+
+Or download `elavamavale.html` and open it in a browser that supports WebGL 2. It is one file and works offline, on phones and computers. The game saves itself in the browser.
 
 ## Change it
 
