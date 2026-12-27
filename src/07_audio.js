@@ -1,7 +1,9 @@
-/* ---------- 7. Sound: everything is synthesised, and starts muted ---------- */
+/* ---------- 7. Sound: everything is synthesised, and starts with the first tap ---------- */
 const SND = {
   ac: null, on: false, last: {},
-  toggle() { this.on = !this.on; try { if (this.on && !this.ac) this.init(); if (this.ac) { this.ac.resume(); this.master.gain.setTargetAtTime(this.on ? .8 : 0, this.ac.currentTime, .08); } } catch (e) { this.on = false; } return this.on; },
+  toggle() { this.on = !this.on; try { if (this.on && !this.ac) this.init(); if (this.ac) { this.ac.resume(); this.master.gain.setTargetAtTime(this.on ? .8 : 0, this.ac.currentTime, .08); } } catch (e) { this.on = false; } try { localStorage.setItem('elavamavale.sound', this.on ? 1 : 0); } catch (e) { } return this.on; },
+  /* browsers only allow sound after a tap, so the first one switches it on unless it was turned off before */
+  wake() { if (this.woke) return; this.woke = 1; let q = null; try { q = localStorage.getItem('elavamavale.sound'); } catch (e) { } if (q !== '0' && !this.on) this.toggle(); },
   init() {
     const A = this.ac = new (window.AudioContext || window.webkitAudioContext)(), M = this.master = A.createGain(); M.gain.value = 0; const cp = A.createDynamicsCompressor(); M.connect(cp); cp.connect(A.destination);
     const nb = this.nb = A.createBuffer(1, A.sampleRate * 3, A.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -25,6 +27,10 @@ const SND = {
       case 'coin': this.tone(880, .12, .08, 'square'); this.tone(1318, .12, .2, 'square', 1318, .08); break; case 'train': [392, 523, 659].forEach((f, i) => this.tone(f, .13, .14, 'square', f, i * .09)); break; case 'order': this.tone(494, .09, .06, 'square'); this.tone(659, .09, .08, 'square', 659, .06); break;
       case 'arrow': this.noise(2600, .22 * v, .12, 3); break; case 'hit': this.noise(520 * r, .4 * v, .07, 1); this.tone(150 * r, .25 * v, .07, 'sawtooth', 80); break; case 'fade': this.tone(420, .14 * v, .6, 'sine', 70); this.noise(900, .18 * v, .5, .7); break;
       case 'snuff': this.noise(2400, .3 * v, .35, .8); break; case 'wail': this.tone(520 * r, .1 * v, 1.7, 'sine', 300, 0, .5); this.tone(531 * r, .07 * v, 1.8, 'triangle', 296, .08, .5); break; case 'taken': this.tone(300, .22, 1.4, 'sawtooth', 45); this.noise(260, .3, 1.1, .8, 'lowpass'); break;
+      case 'bubble': this.tone(300 * r, .1 * v, .12, 'sine', 620); this.tone(420 * r, .07 * v, .1, 'sine', 760, .1); break; case 'splash': this.noise(5200, .3, .12, 2); this.noise(900, .35, .5, .7, 'lowpass', .05); this.tone(520, .1, .5, 'sine', 1040, .06); break; case 'roar': this.tone(70, .5 * v, 1.6, 'sawtooth', 38, 0, .15); this.noise(180, .5 * v, 1.5, .8, 'lowpass'); break;
+      /* three falling horn calls: night is coming */
+      case 'horn': [0, .9, 1.8].forEach((t, i) => { const f = [220, 196, 147][i]; this.tone(f, .3, .75, 'sawtooth', f * .97, t, .12); this.tone(f / 2, .3, .9, 'triangle', f * .48, t, .1); this.tone(f * 1.5, .06, .6, 'sine', f * 1.46, t, .15); }); break;
+      case 'howl': [0, .7].forEach((t, i) => { this.tone(310 + i * 60, .12, 1.3, 'sine', 230, t, .4); this.tone(314 + i * 60, .08, 1.4, 'triangle', 226, t + .05, .4); }); break;
       case 'dawn': [392, 494, 587, 784].forEach((f, i) => this.tone(f, .1, .9, 'triangle', f, i * .16, .03)); break; case 'win': [392, 494, 587, 784, 988].forEach((f, i) => this.tone(f, .16, 1.2, 'triangle', f, i * .18, .02)); break; case 'alarm': for (let i = 0; i < 4; i++) [1, 2.7].forEach(m => this.tone(440 * m, .2 / m, .5, 'sine', 440 * m, i * .28)); break;
     }
   },

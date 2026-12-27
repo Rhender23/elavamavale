@@ -1,5 +1,5 @@
 const fs=require('fs'),vm=require('vm'),p=__dirname+'/../src/';
-const src=['01_util','02_worldgen','03_defs','04_sim'].map(f=>fs.readFileSync(p+f+'.js','utf8')).join('\n');
+const src=['01_util','02_worldgen','03_defs','04_sim','04b_craft','04c_sites','04d_more','04e_heroes','04f_events','04g_rooms'].map(f=>fs.readFileSync(p+f+'.js','utf8')).join('\n');
 const mode=process.argv[2]||'bot',seeds=(process.argv[3]||'1,7,42').split(',').map(Number);
 vm.runInThisContext(src+`
 ;globalThis.run=function(seed,mode,days){

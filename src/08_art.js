@@ -59,6 +59,39 @@ const ICONS = {
   sound: '....k.....|...kwk..k.|.kkwwk.k.k|kwwwwkk.kk|kwwwwk.k.k|kccwwk.k.k|kccwwkk.kk|.kkcwk.k.k|...kck..k.|....k.....',
   mute: '....k.....|...kwk....|.kkwwkr..r|kwwwwkkrr.|kwwwwk.rr.|kccwwk.rr.|kccwwkkrr.|.kkcwkr..r|...kck....|....k.....'
 };
+Object.assign(ICONS, {
+  herb: '...kk.....|..kggk.kk.|..kgggkggk|...kggggk.|.kkkggkk..|kgggkgk...|.kgggggk..|..kkkgk...|....kgk...|.....k....',
+  bone: '......kk..|.....kwwk.|....kwwwkk|....kwwwwk|...kwwkkk.|.kkwwk....|kwwwwk....|kkwwwk....|.kwwk.....|..kk......',
+  gem: '..........|...kkkk...|..kLPPLk..|.kLPPPPPk.|kLPPPPPPDk|.kPPPPPDk.|..kPPPDk..|...kPDk...|....kk....|..........',
+  gear: '...kkkk...|.kkkyykkk.|kyykyykyyk|kyyyyyyyyk|.kyykkyyk.|.kyykkyyk.|kyyyyyyyyk|kyykyykyyk|.kkkyykkk.|...kkkk...',
+  star: '....kk....|...kyyk...|...kyyk...|kkkkyykkkk|kyyyyyyyyk|.kkyyyykk.|..kyyyyk..|.kyykkyyk.|.kyk..kyk.|.kk....kk.',
+  spear: '......kkk.|.....kssk.|.....kwsk.|....ktkk..|...kpk....|..kpk.....|.kpk......|kpk.......|ktk.......|.k........',
+  sword: '.......kkk|......kwsk|.....kwsk.|....kwsk..|kk.kwsk...|kykwsk....|.kyyk.....|.ktkyk....|ktk.kk....|.k........',
+  hammer: '..kkkkkk..|.kwsssssk.|.kssssddk.|.kssssddk.|..kkpkkk..|...kpk....|...kpk....|...kpk....|...ktk....|....k.....',
+  bow: '..kkkk....|.kwkkpkk..|kwk..ktpk.|.kwk..ktk.|..kwk..kpk|...kwk.kpk|....kwkkpk|.....kwktk|......kwpk|.......kk.',
+  leather: '.kk...kk..|ktpkkkptk.|kptpppptk.|kkptpptkk.|.kpyyppk..|.ktpppptk.|.kpttttpk.|.kppppppk.|..kkkkkk..|..........',
+  mail: '.kk...kk..|kswkkkwsk.|kwsssssdk.|kkssssdkk.|.kwsdsdk..|.ksdsdsk..|.kwsdsdk..|.ksdsdsk..|..kkkkk...|..........',
+  cloak: '...kkkk...|..kbbbbk..|.kbbyybbk.|.kbkyykbk.|.kbbkkbbk.|kbbbkkbbbk|kbbk..kbbk|kbbk..kbbk|kbk....kbk|.k......k.',
+  fire: '....kk....|....kwk...|....kck...|...kkkkk..|..koooook.|.korryoork|.koryyyork|.koryyyork|..koooook.|...kkkkk..',
+  bright: '....kk....|....kwk...|....kck...|...kkkkk..|..kyyyyyk.|.kyywwyyyk|.kywwwwyyk|.kyywwyyyk|..kyyyyyk.|...kkkkk..',
+  heal: '....kk....|....kwk...|....kck...|...kkkkk..|..kvvvvvk.|.kvvwwvvvk|.kvwwwwvvk|.kvvwwvvvk|..kvvvvvk.|...kkkkk..',
+  skull: '..kkkkkk..|.kwwwwwwk.|kwwwwwwwck|kwkkwwkkck|kwkkwwkkck|kwwwkkwwck|.kwwwwwck.|..kwkwkk..|..kwkwck..|...kkkk...',
+  puff: '..........|...kkk....|..kcwwkk..|.kcwwwwck.|kcwwwwwwck|kccwwwwcck|.kkcccckk.|...kkkk...|..........|..........',
+  up: '....kk....|...kggk...|..kgwggk..|.kgwggggk.|kgwggggggk|kkkkggkkkk|...kggk...|...kggk...|...kggk...|...kkkk...',
+  rain: '...kkkk...|.kkddddkk.|kdddsssddk|kddddddddk|.kkkkkkkk.|.b..b..b..|b..b..b...|..b..b..b.|.b..b..b..|..........',
+  red: '..........|...kkkk...|..krrrrk..|.krrorrrk.|krrrrrrrrk|krorrrrork|.krrrorrk.|..krrrrk..|...kkkk...|..........',
+  fog: '..........|..cccc....|.cwwwwcccc|cwwwwwwwwc|.cccccccc.|...ccccc..|.ccwwwwwcc|cwwwwwwwc.|.cccccc...|..........'
+}); { const F = (a, b) => ICONS.bright.replace(/y/g, a).replace(/w/g, (m, i) => i > 40 ? b : m); ICONS.frost = F('b', 'w'); ICONS.acid = F('g', 'y'); ICONS.sleep = F('P', 'L'); ICONS.might = F('r', 'o'); ICONS.stone_s = F('d', 's'); }
+Object.assign(ICONS, {
+  moss: '..........|...k..k...|..kgkkgk..|.kggggggk.|kgvggvgggk|kggggggvgk|kgvgggggdk|.kddggddk.|..kkkkkk..|..........',
+  tooth: '..........|..kkkkkk..|.kwwwwwwk.|.kwwwwwck.|.kwwwwwck.|.kwwccwck.|.kwckkwck.|.kwck.kck.|..kk..kk..|..........',
+  honey: '..kkkkkk..|..kppppk..|...kttk...|..kmmmmk..|.kmmkmmmk.|.kmkmmmmk.|.kmmmmmtk.|.kmmmmttk.|..kkkkkk..|..........',
+  salt: '..........|....kk....|...kwwk...|..kwwbbk..|.kwwbbwbk.|.kwbbwbbk.|kwwbwwbbbk|kkkkkkkkkk|..........|..........',
+  eye: '..........|...kkkk...|..kwwwwk..|.kwwbbwwk.|.kwbkkbwk.|.kwbkkbwk.|.kwwbbwrk.|..krwrrk..|...kkkk...|..........',
+  feather: '.......kk.|.....kkok.|....kooyk.|...koroyk.|..korroyk.|..krrook..|.kkroyk...|.kpkkk....|kpk.......|.k........',
+  root: '...gk.kg..|...kgkgk..|....kpk...|..kkpppkk.|.kpkppkppk|.kppppppk.|..kpkkpk..|..kppppk..|...ktpk...|....kk....',
+  ink: '...kkkk...|...kppk...|..kkddkk..|.kdbDDDDk.|kdbDDDDDDk|kDDDkDDkDk|kDDDDDDDDk|kDDDkkDDDk|.kDDDDDDk.|..kkkkkk..'
+}); Object.assign(IPAL, { P: '#a06ae8', L: '#d8b4ff', D: '#6a3fa8' });
 const ICV = {}, ICU = {};
 function plotIcons() { for (const n in ICONS) { const c = document.createElement('canvas'); c.width = c.height = 10; const x = c.getContext('2d'); ICONS[n].split('|').forEach((r, j) => [...r].forEach((q, i) => { if (IPAL[q]) { x.fillStyle = IPAL[q]; x.fillRect(i, j, 1, 1); } })); ICV[n] = c; const b = document.createElement('canvas'); b.width = b.height = 60; const y = b.getContext('2d'); y.imageSmoothingEnabled = false; y.drawImage(c, 0, 0, 60, 60); ICU[n] = b.toDataURL(); } }
 const ico = (n, s = 20) => `<img class="i" src="${ICU[n]}" width="${s}" height="${s}" alt="">`;
@@ -71,9 +104,10 @@ function plotFrames() {
 }
 /* blueprint thumbnails: the real building mesh, drawn in software on squared paper */
 const BPC = {};
-function blueprint(k) {
-  if (BPC[k]) return BPC[k]; const c = document.createElement('canvas'), S = 48; c.width = c.height = S; const x = c.getContext('2d'); x.fillStyle = '#28486a'; x.fillRect(0, 0, S, S); x.fillStyle = '#35597c'; for (let i = 3; i < S; i += 6) { x.fillRect(i, 0, 1, S); x.fillRect(0, i, S, 1); }
-  const T = [], put = (n, ox = 0, oz = 0) => { const m = MODELS[n]; if (!m) return; const d = m.data; for (let i = 0; i < d.length; i += 30) { const p = [0, 10, 20].map(o => { const X = d[i + o] + ox, Y = d[i + o + 1], Z = d[i + o + 2] + oz, a = .62, u = X * Math.cos(a) - Z * Math.sin(a), w = X * Math.sin(a) + Z * Math.cos(a); return [u, Y * .84 - w * .5, w * .84 + Y * .5]; }); const n3 = [d[i + 3], d[i + 4], d[i + 5]], l = .5 + .5 * Math.max(0, n3[0] * .55 + n3[1] * .7 + n3[2] * .45); T.push({ p, z: (p[0][2] + p[1][2] + p[2][2]) / 3, c: [6, 7, 8].map(o => Math.min(255, d[i + o] * l * 285) | 0) }); } };
+/* a creature's portrait uses the same drawing, on a dark ground */
+function blueprint(k, dark) {
+  if (BPC[k]) return BPC[k]; const c = document.createElement('canvas'), S = 48; c.width = c.height = S; const x = c.getContext('2d'); x.fillStyle = dark ? '#3a3350' : '#28486a'; x.fillRect(0, 0, S, S); x.fillStyle = dark ? '#453d5e' : '#35597c'; for (let i = 3; i < S; i += 6) { x.fillRect(i, 0, 1, S); x.fillRect(0, i, S, 1); }
+  const T = [], put = (n, ox = 0, oz = 0) => { const m = MODELS[n]; if (!m) return; const d = m.data; for (let i = 0; i < d.length; i += 30) { const p = [0, 10, 20].map(o => { const X = d[i + o] + ox, Y = d[i + o + 1], Z = d[i + o + 2] + oz, a = .62, u = X * Math.cos(a) - Z * Math.sin(a), w = X * Math.sin(a) + Z * Math.cos(a); return [u, Y * .84 - w * .5, w * .84 + Y * .5]; }); const n3 = [d[i + 3], d[i + 4], d[i + 5]], l = .5 + .5 * Math.max(0, n3[0] * .55 + n3[1] * .7 + n3[2] * .45); T.push({ p, z: (p[0][2] + p[1][2] + p[2][2]) / 3, c: [6, 7, 8].map(o => Math.min(255, (dark ? d[i + o] * .8 + .16 : d[i + o]) * l * (dark ? 360 : 285)) | 0) }); } };
   if (k === 'road') for (let i = 0; i < 3; i++) put('plank', 0, i - 1); else if (k === 'wall') for (let i = -1; i < 2; i++) put('wall', i); else if (k === 'raze') { put('ruin'); } else put(k); if (k === 'farm') for (let i = 0; i < 12; i++) put('crop', -2 + i % 4 * 1.2, -1 + (i >> 2) * 1.2);
   let a = 1e9, b = -1e9, e = 1e9, f = -1e9; for (const t of T) for (const p of t.p) { a = Math.min(a, p[0]); b = Math.max(b, p[0]); e = Math.min(e, p[1]); f = Math.max(f, p[1]); } const s = (S - 8) / Math.max(b - a, f - e), ox = S / 2 - (a + b) / 2 * s, oy = S / 2 + (e + f) / 2 * s; T.sort((p, q) => p.z - q.z);
   for (const t of T) { x.fillStyle = x.strokeStyle = `rgb(${t.c})`; x.lineWidth = .5; x.beginPath(); t.p.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](ox + p[0] * s, oy - p[1] * s)); x.closePath(); x.fill(); x.stroke(); } return BPC[k] = c.toDataURL();
