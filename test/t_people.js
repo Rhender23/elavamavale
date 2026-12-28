@@ -5,10 +5,10 @@ await p.evaluate(`(async()=>{LOOP.hold=true;await makeWorld(42,false);enter();CO
 await T('each Watch house has its own guards',`const a=rosterOf(A),q=rosterOf(B);return{ok:a.length===4&&q.length===3&&!a.some(v=>q.includes(v)),a:a.length,q:q.length}`);
 await T('a full house refuses, and the next guard goes to the other',`full();for(let i=0;i<3;i++)train(null,A);return{ok:rosterOf(A).length===placesIn(A)&&rosterOf(A).length+rosterOf(B).length===10||G.posts===10,a:rosterOf(A).length,b:rosterOf(B).length,cap:placesIn(A)}`);
 await T('select a whole house',`orders(null,B.id);const s=guardsSel();return{ok:s.length===rosterOf(B).length&&s.every(v=>v.wh===B.id),n:s.length}`);
-await go();await shot('house');await tap('.whs button >> nth=1');await T('its button picks that house',`return{ok:UI.wh===A.id&&guardsSel().every(v=>v.wh===A.id),t:$('#place').textContent.slice(0,60)}`);
+await go();await shot('house');await p.evaluate('deselect()');await tap('#squads button >> nth=0');await T('its button picks that house',`return{ok:UI.wh===A.id&&guardsSel().every(v=>v.wh===A.id),t:$('#place').textContent.slice(0,60)}`);
 await T('Home sends them to their own house',`act('gohall');const l=rosterOf(A);return{ok:l.every(v=>v.order&&hyp(v.order.x-A.x-2,v.order.z-A.z-5)<7)}`);
 await p.evaluate(`select([],A.id);UI.panel='bld'`);await go();await shot('panel');await T('the panel lists only its guards',`const n=document.querySelectorAll('#panel .chips button').length;return{ok:n===rosterOf(A).length,n}`);
-await tap('#panel [data-a=house]');await T('and commands all of them',`return{ok:UI.send&&guardsSel().length===rosterOf(A).length}`);
+await p.evaluate('deselect()');await tap('#squads button');await T('its face commands all of them',`return{ok:UI.send&&guardsSel().length===rosterOf(A).length}`);
 await T('losing a house moves its guards to the other',`deselect();const n=G.v.filter(v=>v.guard).length;removeB(B);recount();const r=rosterOf(A).length;B=putb('watch');return{ok:r===n,n,r}`);
 await T('rosters survive saving, and old saves get them',`const s=JSON.parse(serialize());for(const v of s.g.v)delete v.wh;deserialize(JSON.stringify(s),genWorld(s.seed,512));recount();return{ok:G.v.filter(v=>v.guard).every(v=>v.wh)}`);
 /* meeting people */

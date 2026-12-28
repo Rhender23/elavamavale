@@ -26,7 +26,7 @@ function heroMove(v, A) {
 function notToday(v) { if (v.hero !== 'undying' || v.back === dayNo()) return false; v.back = dayNo(); v.hp = vmax(v) * .7; v.stone = 3; boom('level', v.x, v.z, 24); HOOK.snd('bell', v.x, v.z); return true; }
 function fameTo(v, n) {
   if (!v || !v.guard || G.demo) return; v.fame = (v.fame || 0) + n; if (v.hero) return; const h = heroes(); if (v.lv < 4 || h.length >= Math.max(1, Math.floor(G.v.filter(u => u.guard).length / 3)) || v.fame < 22 + 10 * h.length) return;
-  const free = Object.keys(MOVES).filter(k => !h.some(u => u.hero === k)); v.hero = pick(free.length ? free : Object.keys(MOVES)); v.heroT = 0; note(v, `Became a hero: ${MOVES[v.hero].n}`); v.hp = vmax(v); boom('level', v.x, v.z, 30); HOOK.snd('bell', v.x, v.z); if (HOOK.hero) HOOK.hero(v);
+  const free = Object.keys(MOVES).filter(k => !h.some(u => u.hero === k)); v.hero = pick(free.length ? free : Object.keys(MOVES)); v.heroT = 0; v.hp = vmax(v); boom('level', v.x, v.z, 30); HOOK.snd('bell', v.x, v.z); if (HOOK.hero) HOOK.hero(v);
 }
 
 /* ----- the Workshop: one Engineer, who sees what is missing and builds it ----- */

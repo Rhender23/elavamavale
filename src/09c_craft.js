@@ -46,12 +46,8 @@ const flask = (k, s) => ico(k === 'stone' ? 'stone_s' : k, s), potUse = k => UI.
 HOOK.hero = v => { UI.chron.unshift([dayNo(), `${v.n} became a hero: ${MOVES[v.hero].n}.`]); MEET.push(['hero', v.id]); };
 /* meeting people. A card waits for a quiet moment, and the view goes to whoever it is about */
 const MEET = [], cap1 = t => t[0].toUpperCase() + t.slice(1), portrait = mug;
-const bio = v => `<p class="dim">${esc(cap1(tradeOf(v)))} once. ${quirkOf(v)}</p>`;
-/* a friend can be tapped, to go and see them */
-const palH = v => { const p = palOf(v), h = heldPal(v); return p ? `<button class="v" data-a="who" data-i="${p.id}">${mug(p)}<span>${esc(p.n)}<small>Friend</small></span><span>${ico('heart', 20)}</span></button>` : h ? `<div class="v">${mug(Object.assign({ hp: 1, hunger: 0, dread: 99, id: fid(h) }, h))}<span>${esc(h.n)}<small class="bad">Friend, taken into a barrow</small></span></div>` : ''; };
-const logH = v => v.log && v.log.length ? `<h3>So far</h3>${v.log.slice().reverse().map(([d, t]) => `<div class="lg"><span>Day ${d}</span>${esc(t)}</div>`).join('')}` : '';
+const bio = v => `<p class="dim">${quirkOf(v)}</p>`;
 const MEETS = {
-  folk: v => { const j = G.bm.get(v.job), p = palOf(v); return [`Level ${v.lv}${j ? `, ${BT[j.k].n}` : ''}`, `${bio(v)}${p ? `<p>Friends with ${esc(p.n)}.</p>` : ''}<p>${skill(v, topStat(v))}</p>`]; },
   guard: v => [`Level ${v.lv} guard`, `${bio(v)}<p>${v.kills ? `${v.kills} creature${v.kills > 1 ? 's' : ''} turned to ash. ` : ''}${skill(v, 'might')}, ${skill(v, 'nerve')}</p>`],
   hero: v => ['Has become a hero', `${bio(v)}<p>${ico('star', 24)} <b>${MOVES[v.hero].n}</b><br>${MOVES[v.hero].tx}.</p>`],
   alch: v => ['Your Alchemist', `${bio(v)}<p>Mixes what you find into clouds of fire, light and healing, and throws them at night.</p><p>${skill(v, 'wits')}. ${v.s.wits >= 6 ? 'Clever enough to be trusted with it.' : v.s.wits <= 3 ? 'Expect some accidents.' : 'It goes wrong now and then.'}</p>`],
@@ -66,7 +62,7 @@ function meetSoon() {
 }
 setInterval(meetSoon, 1000);
 /* guards who level up are shown for a moment. The first time one gets to level 3 you are introduced properly */
-HOOK.level = v => { if (G.demo || v.bot) return; G.met = G.met || {}; if (!v.guard) { if (v.lv >= 3 && !v.met && G.met.day !== dayNo()) { v.met = 1; G.met.day = dayNo(); MEET.push(['folk', v.id]); } return; } if (v.lv === 3 && !v.hero) { MEET.push(['guard', v.id]); return; } if (v.lv > 3 && (v.lv < 7 || v.lv % 5 === 0) && !about()) QUEST.push({ h: `<p>${portrait(v, 48)}<span><small>Level ${v.lv}</small>${esc(v.n)}<br><span style="font-size:16px">${skill(v, 'might')}, ${skill(v, 'nerve')}</span></span></p>`, s: 2.2 }); };
+HOOK.level = v => { if (G.demo || !v.guard) return; G.met = G.met || {}; if (v.lv === 3 && !v.hero) { MEET.push(['guard', v.id]); return; } if (v.lv > 3 && (v.lv < 7 || v.lv % 5 === 0) && !about()) QUEST.push({ h: `<p>${portrait(v, 48)}<span><small>Level ${v.lv}</small>${esc(v.n)}<br><span style="font-size:16px">${skill(v, 'might')}, ${skill(v, 'nerve')}</span></span></p>`, s: 2.2 }); };
 /* ten nights is the goal. After it the village goes on for as long as it can */
 HOOK.win = n => { UI.dawn = null; UI.win = `<h2>You survived ${n} nights</h2><p>${ico('star', 24)} The vale is yours. ${esc(G.hall ? G.v.length + ' people' : 'Your people')} saw the sun come up.</p>${[['folk', G.stat.lost, 'lost on the way', G.stat.lost ? 'bad' : 'good'], ['ghost', G.stat.slain, 'creatures turned to ash', 'good'], ['build', G.stat.built, 'things built', 'good']].map(r => `<p class="rep">${ico(r[0], 30)}<b class="${r[3]}">${r[1]}</b><span>${r[2]}</span></p>`).join('')}<p>The nights go on, and get worse. See how long you can last.</p><button class="on" data-a="done">Keep playing</button><button data-a="slots">Start another village</button>`; setTimeout(() => { if (UI.win) modal(UI.win); UI.win = null; UI.dawn = null; HOOK.snd('bell'); }, 0); };
 HOOK.robot = () => QUEST.push({ h: `<p>${ico('gear', 48)}<span><small>The Engineer built</small>Something large</span></p>`, s: 3 });
@@ -77,7 +73,7 @@ HOOK.brew = (k, at, out, what) => {
 };
 const POPS = [];
 HOOK.got = (k, n, x, z) => { if (G.demo) return; const p = CAM.project(x, yAt(x, z) + 1, z); if (p && Math.abs(p[0]) < 1 && Math.abs(p[1]) < 1) fly(k, n, (p[0] * .5 + .5) * innerWidth - 20, (.5 - p[1] * .5) * innerHeight - 20); };
-HOOK.made = (it, v, b, up) => { if (G.demo) return; if (v && !up) note(v, `Got ${it.nm || (/^[aeiou]/i.test(GEAR[it.k].n) ? 'an ' : 'a ') + GEAR[it.k].n.toLowerCase()}`); UI.chron.unshift([dayNo(), `${QUAL[it.q][0]} ${GEAR[it.k].n.toLowerCase()} ${up ? 'raised to level ' + it.lv : 'made'}${v ? ', for ' + v.n : ''}.`]); QUEST.push({ h: `<p>${ico(it.k, 48)}<span><small>${it.nm ? `${QUAL[it.q][0]}, found on the ground` : up ? 'Made better' : b.need ? `Found in the ${siteWord(b)}` : 'New'}</small>${itName(it)}<br><span style="font-size:16px">${stars(it.lv)} ${v ? esc(v.n) : ''}</span>${it.tx && !up ? `<br><small>${it.tx}</small>` : ''}</span></p>`, s: it.nm && !up ? 4.5 : up || !it.q ? 1.8 : 2.6 }); };
+HOOK.made = (it, v, b, up) => { if (G.demo) return; UI.chron.unshift([dayNo(), `${QUAL[it.q][0]} ${GEAR[it.k].n.toLowerCase()} ${up ? 'raised to level ' + it.lv : 'made'}${v ? ', for ' + v.n : ''}.`]); QUEST.push({ h: `<p>${ico(it.k, 48)}<span><small>${it.nm ? `${QUAL[it.q][0]}, found on the ground` : up ? 'Made better' : b.need ? `Found in the ${siteWord(b)}` : 'New'}</small>${itName(it)}<br><span style="font-size:16px">${stars(it.lv)} ${v ? esc(v.n) : ''}</span>${it.tx && !up ? `<br><small>${it.tx}</small>` : ''}</span></p>`, s: it.nm && !up ? 4.5 : up || !it.q ? 1.8 : 2.6 }); };
 /* each night opens with its number and the face of what is new */
 const nightPic = (P, s = 64) => ET[P[1]] ? `<img src="${blueprint(P[1], 1)}" width="${s}" height="${s}" alt="" style="width:${s}px;height:${s}px;margin:0">` : ico(P[1], s);
 HOOK.night = (n, P) => { if (!G.demo) { QUEST.push({ h: `<p>${nightPic(P, 72)}<span><small>Night ${n} is coming</small>${P[0]}${lightLine()}</span></p>`, s: 3.4 }); if (Object.keys(P[2].add || {}).some(k => !ET[k] || ET[k].big)) setTimeout(() => HOOK.snd('roar'), 3000); } };

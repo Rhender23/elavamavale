@@ -87,7 +87,7 @@ function newGame(starter = true) {
 function addV(x, z, o = {}) {
   const used = new Set(G.v.map(v => v.n)), fr = NAMES.filter(n => !used.has(n));
   const v = Object.assign({ id: G.id++, n: fr.length ? pick(fr) : pick(NAMES) + ' ' + G.id, x, z, px: x, pz: z, f: 0, s: { might: irnd(2, 5), craft: irnd(2, 5), green: irnd(2, 5), nerve: irnd(2, 5), wits: irnd(2, 5) }, xp: 0, lv: 1, hp: 50, hunger: rnd(10, 35), rest: rnd(80, 100), dread: 0, job: 0, home: 0, guard: false, order: null, post: null, carry: null, inside: 0, act: 'idle', cloth: pick(CLOTH), ph: rnd(6), say: '', cd: 0 }, o);
-  v.ai = null; if (!v.born) { v.born = Math.max(1, dayNo()); note(v, v.born > 1 ? 'Came to the village' : 'Helped light the Hearth'); } G.v.push(v); return v;
+  v.ai = null; if (!v.born) v.born = Math.max(1, dayNo()); G.v.push(v); return v;
 }
 const vmax = v => v.bot ? v.max : 44 + v.lv * 5 + (v.guard ? 40 : 0) + (v.hero ? 60 : 0);
 function setRoad(x, z) { const c = z * N + x; if (W.occ[c]) return false; const n = W.nodeAt[c]; if (n >= 0 && W.amt[n] && nk(n) < 4) killNode(n, true); if (n >= 0 && W.amt[n]) return false; W.road[c] = hCell(c) < .25 ? 2 : 1; W.roads.add(c); updPass(c); HOOK.land(c); return true; }
@@ -175,7 +175,7 @@ function train(v, at) {
   if (G.v.filter(u => u.guard).length >= G.posts) return { ok: false, why: G.posts ? 'No room for more guards. Build another Watch house' : 'Build a Watch house first' };
   const c = { gold: guardCost() }; if (!afford(c)) return { ok: false, why: why(c), c };
   v = v || G.v.filter(u => !u.guard).sort((a, b) => (b.s.nerve + b.s.might - (b.job ? 4 : 0)) - (a.s.nerve + a.s.might - (a.job ? 4 : 0)))[0]; if (!v) return { ok: false, why: 'No one left to train' };
-  pay(c); v.guard = true; v.job = 0; v.hp = vmax(v); resetAI(v); dressUp(v); const w = [at, ...watches().reverse()].find(b => b && b.done && rosterOf(b).length < placesIn(b)) || watches().pop(); v.wh = w.id; v.post = w.sta ? { x: w.sta.x + rnd(-2, 2), z: w.sta.z + rnd(-2, 2) } : { x: w.x + w.w / 2 + rnd(-2, 2), z: w.z + w.d + 1.5 }; note(v, 'Became a guard'); HOOK.snd('train', v.x, v.z); staffTowers(); return { ok: true, v };
+  pay(c); v.guard = true; v.job = 0; v.hp = vmax(v); resetAI(v); dressUp(v); const w = [at, ...watches().reverse()].find(b => b && b.done && rosterOf(b).length < placesIn(b)) || watches().pop(); v.wh = w.id; v.post = { x: w.x + w.w / 2 + rnd(-2, 2), z: w.z + w.d + 1.5 }; HOOK.snd('train', v.x, v.z); staffTowers(); return { ok: true, v };
 }
 function dig(i, k) { const R = ROOMS[k]; if (G.rooms[i]) return { ok: false, why: 'Already dug' }; if (i >= 3 && !(G.rooms[i - 3] && !G.rooms[i - 3].dig)) return { ok: false, why: 'Dig the room above first' }; if (!afford(R.cost)) return { ok: false, why: why(R.cost) }; pay(R.cost); G.rooms[i] = { k, dig: 25 }; return { ok: true }; }
 const rushRisk = b => { const w = workersOf(b); if (!w.length) return 1; const s = w.reduce((a, v) => a + v.s[BT[b.k].stat], 0) / w.length; return clamp(.5 - s * .035 - G.morale * .0015 + b.rush * .006, .06, .9); };
@@ -185,12 +185,12 @@ function rush(b) {
   if (Math.random() < r) { b.hp -= b.max * .25; for (const v of w) { v.dread = Math.min(99, v.dread + 15); hurtV(v, 10); } HOOK.fx('fire', b.x + b.w / 2, hAt(b.x, b.z) + 2, b.z + b.d / 2, 20); HOOK.snd('crash', b.x, b.z); HOOK.say(`Rushing the ${D.n} went wrong. A fire broke out.`, 'bad', b.x, b.z); if (b.hp <= 0) destroyB(b); return false; }
   const n = Math.min(res === 'tools' ? 3 : 10, G.cap[res] - G.res[res]); G.res[res] += Math.max(0, n); for (const v of w) gainXP(v, 6); HOOK.fx('spark', b.x + b.w / 2, hAt(b.x, b.z) + 3, b.z + b.d / 2, 16); HOOK.snd('bell', b.x, b.z); HOOK.say(`Rush worked: +${Math.floor(Math.max(0, n))} ${res}.`, 'good', b.x, b.z); return true;
 }
-function gainXP(v, n) { v.xp += n; if (v.xp >= v.lv * 40 && v.lv < 40) { v.xp = 0; v.lv++; const b = G.bm.get(v.job), k = v.guard ? pick(['might', 'nerve']) : b ? BT[b.k].stat : pick(Object.keys(STATS)); v.s[k] = Math.min(10, v.s[k] + 1); v.hp = Math.min(vmax(v), v.hp + 8); HOOK.fx('level', v.x, yAt(v.x, v.z) + 1.4, v.z, 6); if (v.lv % 5 === 0 || v.lv === 3) note(v, `Reached level ${v.lv}`); if (HOOK.level) HOOK.level(v); } }
+function gainXP(v, n) { v.xp += n; if (v.xp >= v.lv * 40 && v.lv < 40) { v.xp = 0; v.lv++; const b = G.bm.get(v.job), k = v.guard ? pick(['might', 'nerve']) : b ? BT[b.k].stat : pick(Object.keys(STATS)); v.s[k] = Math.min(10, v.s[k] + 1); v.hp = Math.min(vmax(v), v.hp + 8); HOOK.fx('level', v.x, yAt(v.x, v.z) + 1.4, v.z, 6); if (HOOK.level) HOOK.level(v); } }
 function hurtV(v, d, e) { if (v.gone) return; if (v.bot) { hurtBot(v, d); return; } if (v.stone > 0) d /= 2.2; if (v.guard) { d /= 1 + armor(v); if (e && pkd(v.a, 'thorn')) { e.hp -= d * .6; if (e.hp <= 0) killE(e); } } v.hp -= d; v.flash = .15; HOOK.fx('hit', v.x, yAt(v.x, v.z) + .8, v.z, 3); if (v.hp <= 0 && !notToday(v)) takeV(v); }
 /* light horror: fallen folk are dragged to a barrow, and can be rescued */
 function takeV(v) {
   if (v.gone) return; v.gone = true; releaseV(v); G.v.splice(G.v.indexOf(v), 1); G.stat.lost++; G.grief = Math.min(40, G.grief + 9);
-  mourn(v, 'Taken by the dark'); const l = barrowsUp(), at = l.sort((a, b) => hyp(a.x - v.x, a.z - v.z) - hyp(b.x - v.x, b.z - v.z))[0];
+  const l = barrowsUp(), at = l.sort((a, b) => hyp(a.x - v.x, a.z - v.z) - hyp(b.x - v.x, b.z - v.z))[0];
   if (at) G.taken.push(Object.assign(keepLife(v), { at: at.id, day: dayNo() })); else strip(v);
   HOOK.fx('taken', v.x, yAt(v.x, v.z) + .5, v.z, 18); HOOK.snd('taken', v.x, v.z); HOOK.say(at ? `${v.n} was taken into the dark. Break the barrow to free them.` : `${v.n} is gone.`, 'bad', v.x, v.z);
   for (const u of G.v) if (hyp(u.x - v.x, u.z - v.z) < 12) u.dread = Math.min(99, u.dread + 12);
@@ -395,7 +395,7 @@ function* routine(v) {
 function stepV(v) {
   v.px = v.x; v.pz = v.z; if (v.flash > 0) v.flash -= DT; v.cd -= DT; if (v.mt > 0) v.mt -= DT; if (v.stone > 0) v.stone -= DT; const night = isNight();
   v.hunger = Math.min(100, v.hunger + DT * (night && v.inside ? .1 : .29)); if (!v.inside) v.rest = Math.max(0, v.rest - DT * .22);
-  if (v.hunger >= 100) { v.hp -= DT * .2; if (v.hp <= 0) { v.gone = true; mourn(v, 'Left'); strip(v); releaseV(v); G.v.splice(G.v.indexOf(v), 1); G.stat.lost++; G.grief = Math.min(40, G.grief + 5); HOOK.say(`${v.n} left the vale to find food.`, 'bad', v.x, v.z); recount(); if (!G.v.length) gameOver('The last lantern has no one left to light it.'); return; } }
+  if (v.hunger >= 100) { v.hp -= DT * .2; if (v.hp <= 0) { v.gone = true; strip(v); releaseV(v); G.v.splice(G.v.indexOf(v), 1); G.stat.lost++; G.grief = Math.min(40, G.grief + 5); HOOK.say(`${v.n} left the vale to find food.`, 'bad', v.x, v.z); recount(); if (!G.v.length) gameOver('The last lantern has no one left to light it.'); return; } }
   const L = lightAt(v.x, v.z); let dr = 0;
   if (v.inside) dr = -1.2 - (v.inside === G.hall?.id && G.shrine ? 3 : 0); else if (L < .3) dr = v.guard ? .3 : 2.4 * (1.25 - v.s.nerve * .08); else dr = -1.1 * L;
   if (!v.inside) for (const e of G.e) { const d = hyp(e.x - v.x, e.z - v.z); if (d < (e.k === 'wailer' ? 10 : 6)) dr += (e.k === 'wailer' ? 5 : 2) * (v.guard ? .3 : 1.2 - v.s.nerve * .07); }
@@ -416,7 +416,7 @@ function hitE(t, d, by) {
   if (!t.k) { if (t.hp <= 0) return; t.hp -= d * .7; t.flash = .15; deeper(t); HOOK.fx('stone', t.x, hAt(t.x, t.z) + 1.5, t.z, 4); HOOK.snd('pick', t.x, t.z); if (t.hp <= 0) breakBarrow(t); return; }
   if (by && by.guard) t.by = by.id; d *= litHarm(t); if (!by && ET[t.k].mail) d *= .5; t.hp -= d; t.flash = .12; HOOK.fx(litHarm(t) > 1 ? 'fire' : 'ash', t.x, yAt(t.x, t.z) + 1, t.z, 4); HOOK.snd('hit', t.x, t.z); if (t.hp <= 0) killE(t); else { if (t.k === 'brood') while ((t.shed || 0) < Math.floor((1 - t.hp / t.max) * 5)) { t.shed = (t.shed || 0) + 1; for (let i = 0; i < 3; i++) spawnE('skitter', t.x + rnd(-1.5, 1.5), t.z + rnd(-1.5, 1.5), { rise: .3, bold: 1 }); } if (!t.wild && t.hp < t.max * .4 && habit('frenzy', nightNo())) { t.wild = 1; t.rage = 12; } }
 }
-function killE(e) { const i = G.e.indexOf(e); if (i < 0) return; G.e.splice(i, 1); G.stat.slain++; if (e.by) { const v = G.v.find(v => v.id === e.by); if (v) { v.kills = (v.kills || 0) + 1; if (v.kills === 1) note(v, `Killed a ${ET[e.k].n}`); else if (v.kills % 25 === 0) note(v, `Killed creature number ${v.kills}`); } fameTo(v, ET[e.k].cost); } HOOK.fx('ash', e.x, yAt(e.x, e.z) + .8, e.z, ET[e.k].big ? 50 : 16); const D = ET[e.k].drop; if (!G.demo && Math.random() < Math.min(D[2], e.home ? .2 : 1)) addDrop(D[0], (e.home ? 1 : D[1]) * (e.elder ? 4 : e.s > 4 ? 2 : 1), e.x, e.z); if (e.k === 'giant') { addDrop('bone', 6, e.x + 2, e.z); HOOK.snd('crash', e.x, e.z); } relic(e); HOOK.snd('fade', e.x, e.z); if (e.k === 'king') { G.res.gold = Math.min(G.cap.gold, G.res.gold + 25); HOOK.coins(25, e.x, e.z); HOOK.say('The Barrow King crumbles.', 'quiet', e.x, e.z); } }
+function killE(e) { const i = G.e.indexOf(e); if (i < 0) return; G.e.splice(i, 1); G.stat.slain++; if (e.by) { const v = G.v.find(v => v.id === e.by); if (v) v.kills = (v.kills || 0) + 1; fameTo(v, ET[e.k].cost); } HOOK.fx('ash', e.x, yAt(e.x, e.z) + .8, e.z, ET[e.k].big ? 50 : 16); const D = ET[e.k].drop; if (!G.demo && Math.random() < Math.min(D[2], e.home ? .2 : 1)) addDrop(D[0], (e.home ? 1 : D[1]) * (e.elder ? 4 : e.s > 4 ? 2 : 1), e.x, e.z); if (e.k === 'giant') { addDrop('bone', 6, e.x + 2, e.z); HOOK.snd('crash', e.x, e.z); } relic(e); HOOK.snd('fade', e.x, e.z); if (e.k === 'king') { G.res.gold = Math.min(G.cap.gold, G.res.gold + 25); HOOK.coins(25, e.x, e.z); HOOK.say('The Barrow King crumbles.', 'quiet', e.x, e.z); } }
 function breakBarrow(b) {
   b.hp = 0; for (const v of G.v) if (v.guard && hyp(v.x - b.x, v.z - b.z) < 14) fameTo(v, 6); b.back = dayNo() + 4; G.stat.broken = (G.stat.broken || 0) + 1; G.flowDirty = true; HOOK.fx('rubble', b.x, hAt(b.x, b.z), b.z, 40); HOOK.fx('spark', b.x, hAt(b.x, b.z) + 2, b.z, 40); HOOK.snd('crash', b.x, b.z); HOOK.snd('bell', b.x, b.z); G.res.gold = Math.min(G.cap.gold, G.res.gold + 30); HOOK.coins(30, b.x, b.z);
   const f = G.taken.filter(t => t.at === b.id); G.taken = G.taken.filter(t => t.at !== b.id); for (const t of f) { comeBack(t, b.x + rnd(-2, 2), b.z + 3 + rnd(2), { dread: 40, hp: 30, post: { x: b.x, z: b.z + 5 } }); }
@@ -511,7 +511,7 @@ function land(a, t, bl, x, z) {
 }
 /* the dark calls them. The more of the village lies unlit, the more climb out, on top of what the night had planned */
 function callDark() {
-  if (nightNo() < 2 || hour() > 4 && hour() < 12) return; const l = G.b.filter(b => b.done && !BT[b.k].line && !BT[b.k].gate && b.k !== 'hall'), s = l.length ? l.filter(unlit).length / l.length : 0; if (s < .25) return; if (G.darkN !== nightNo()) { G.darkN = nightNo(); HOOK.say('Too much of the village is dark. More of them are coming.', 'bad'); }
+  if (nightNo() < 2 || hour() > 4 && hour() < 12) return; const l = G.b.filter(b => b.done && !BT[b.k].line && !BT[b.k].gate && b.k !== 'hall'), s = l.length ? l.filter(unlit).length / l.length : 0; if (s < .25) return; if (G.darkN !== nightNo()) { G.darkN = nightNo(); if (HOOK.need) HOOK.need(); }
   let m = budget(nightNo()) * .42 * s; const K = ['husk', 'husk', ...(nightNo() > 2 ? ['stalker'] : []), ...(nightNo() > 8 ? ['brute'] : [])]; while (m > 0) { const k = pick(K); if (ET[k].cost > m && Math.random() > m / ET[k].cost) break; m -= ET[k].cost; const p = spawnPoint(); if (p) riseE({ k }, p); }
 }
 function second() {
@@ -519,8 +519,8 @@ function second() {
   const occ = {}; let dread = 0; for (const v of G.v) { if (v.inside) occ[v.inside] = (occ[v.inside] || 0) + 1; dread += v.dread; } G.chapelOn = false;
   let burn = 0; const dk = darkness() > .5; for (const b of G.b) { b.occ = occ[b.id] || 0; if (b.k === 'chapel' && b.occ) G.chapelOn = true; if (b.k === 'lantern' && b.done && dk) burn += lampBurn(b); if (b.done && BT[b.k].job) { const n = workersOf(b).length; if (!n) b.st = 'idle'; else if (b.st === 'idle') b.st = 'ok'; } }
   G.res.light = Math.max(0, G.res.light - burn * (G.mod === 'storm' ? 2 : 1)); G.res.water = Math.max(0, G.res.water - G.v.length * .0105); G.res.tools = Math.max(0, G.res.tools - G.v.length * .0003);
-  if (dk && burn && G.res.light <= 0 && !G.flags.nowood) { G.flags.nowood = 1; HOOK.say('No light left. Every Lantern is out, and the Hearth is low!', 'bad'); } if (G.res.water < 1 && !G.flags.dry) { G.flags.dry = 1; HOOK.say('The water has run out. Collect from the Well or build another.', 'bad'); } if (G.res.water > 8) G.flags.dry = 0; if (G.res.light > 5) G.flags.nowood = 0;
-  if (G.res.food < 1 && !G.flags.nofood) { G.flags.nofood = 1; HOOK.say('The larder is empty. Folk are going hungry.', 'bad'); } if (G.res.food > 10) G.flags.nofood = 0;
+  if (dk && burn && G.res.light <= 0 && !G.flags.nowood) { G.flags.nowood = 1; if (HOOK.need) HOOK.need(); } if (G.res.water < 1 && !G.flags.dry) { G.flags.dry = 1; if (HOOK.need) HOOK.need(); } if (G.res.water > 8) G.flags.dry = 0; if (G.res.light > 5) G.flags.nowood = 0;
+  if (G.res.food < 1 && !G.flags.nofood) { G.flags.nofood = 1; if (HOOK.need) HOOK.need(); } if (G.res.food > 10) G.flags.nofood = 0;
   G.grief = Math.max(0, G.grief - .06); const n = G.v.length || 1; const m = clamp(58 + (G.res.food > n * 2 ? 14 : G.res.food > 0 ? 0 : -25) + (G.beds >= n ? 10 : -12) + (G.chapelOn ? 10 : 0) + Math.min(8, G.b.filter(b => b.k === 'lantern').length) - dread / n * .5 - G.grief - (G.res.water < 1 ? 22 : 0), 0, 100); G.morale += (m - G.morale) * .05;
   for (const r of G.rooms) if (r && r.dig > 0 && (r.dig -= 1) <= 0) { r.dig = 0; recount(); HOOK.snd('bell'); HOOK.say(`${ROOMS[r.k].n} dug out beneath the hall.`, 'good'); }
   const w = G.weather; if (--w.t < 0) { w.t = rnd(50, 120); w.want = Math.random() < .28 ? rnd(.5, 1) : 0; w.windw = rnd(.3, 1); } w.rain += ((w.want || 0) - w.rain) * .06; w.wind += ((w.windw || .5) - w.wind) * .05;
@@ -541,7 +541,7 @@ function dawn() {
   for (let i = G.taken.length - 1; i >= 0; i--) if (Math.random() < .18) { const t = G.taken.splice(i, 1)[0], H = G.hall; comeBack(t, H.x + 2, H.z + 6, { post: { x: H.x + 2, z: H.z + 7 }, dread: 50, hp: 25 }); HOOK.say(`${t.n} walked out of the fog, barefoot and alive.`, 'good'); }
   const room = G.beds - G.v.length; let k = room > 0 && G.morale >= 42 && G.res.food > 8 ? Math.min(room, 1 + (Math.random() < G.morale / 100) + (dayNo() < 5) + (G.morale > 75)) : 0; if (dayNo() > 3 && !k && G.v.length < 4) k = 2;
   if (k) { const p = edgePoint(); const c = []; for (let i = 0; i < k; i++) { const v = addV(p[0] + rnd(-1, 1), p[1] + rnd(-1, 1)), t = pick(Object.keys(STATS)); v.s[t] = Math.min(9, v.s[t] + irnd(2, 4)); c.push(v.n); G.stat.born++; } HOOK.say(`${c.length > 1 ? c.slice(0, -1).join(', ') + ' and ' + c[c.length - 1] : c[0]} arrived seeking a home.`, 'good', p[0], p[1]); HOOK.snd('coin'); }
-  else HOOK.say(room <= 0 ? 'Dawn. No newcomers: every bed is full.' : 'Dawn breaks over the vale.', room <= 0 ? 'warn' : 'quiet'); recount(); befriend(); if (HOOK.dawn) HOOK.dawn(night, k, room); HOOK.snd('dawn'); HOOK.save && HOOK.save();
+  else HOOK.say(room <= 0 ? 'Dawn. No newcomers: every bed is full.' : 'Dawn breaks over the vale.', 'quiet'); recount(); if (HOOK.dawn) HOOK.dawn(night, k, room); HOOK.snd('dawn'); HOOK.save && HOOK.save();
 }
 function edgePoint() { const H = G.hall; for (let i = 0; i < 60; i++) { const a = rnd(TAU), r = rnd(16, 24), x = H.x + 2 + Math.cos(a) * r, z = H.z + 2 + Math.sin(a) * r; if (W.pass[cellOf(x, z)] && W.flow[cellOf(x, z)] < 60) return [x, z]; } return [H.x + 2, H.z + 6]; }
 
