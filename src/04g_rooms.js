@@ -12,6 +12,11 @@ function* mend(v) {
   const b = bedFor(v); if (!b) return; v.bed = b.id; v.say = 'Going to heal'; if (!(yield* go(v, { b: b.id }, () => called(v))) || called(v) || !(yield* goIn(v, b))) { v.bed = 0; if (!called(v)) yield* wait(v, 2); return; } v.say = 'Healing';
   while (v.hp < vmax(v) - .5 && v.hunger < 95 && G.bm.get(b.id) === b && !called(v)) { v.act = 'in'; v.hp = Math.min(vmax(v), v.hp + DT * (2 + .5 * lvOf(b))); v.rest = Math.min(100, v.rest + DT * .5); yield; } v.bed = 0; if (v.inside) doorOut(v);
 }
+/* a badly hurt guard with no orders falls back to the Watch house for a while, then comes out again */
+function* fallBack(v, b) {
+  v.say = 'Falling back'; if (!(yield* goIn(v, b))) { yield* wait(v, .5); return; } v.say = 'Catching breath';
+  while (!v.order && about() && v.hp < vmax(v) * .7 && G.bm.get(b.id) === b) { v.act = 'in'; v.hp = Math.min(vmax(v), v.hp + DT * 1.5); yield; } if (v.inside) doorOut(v);
+}
 /* training is a slow, steady way to level up when there is nothing to fight */
 const drillTime = () => { const h = hour(); return h >= 7.5 && h < 18; };
 function* drill(v) {

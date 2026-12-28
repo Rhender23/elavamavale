@@ -19,7 +19,7 @@ const keeperOf = b => b.kind === 'portal' ? DIM[b.dim].keep : b.kind ? SITE[b.ki
 const siteModel = b => !b.kind ? 'barrow' : b.kind === 'portal' ? 'portal_' + b.dim : b.kind;
 const barrowsUp = () => G.barrows.filter(b => b.hp > 0 && !b.kind);
 /* every keeper hits as hard as a husk would, so the number of guards shown stays true whoever is at home */
-const keeperDm = k => (ET.husk.dmg / ET.husk.rate) / (ET[k].dmg / ET[k].rate);
+const keeperDm = k => .75 * (ET.husk.dmg / ET.husk.rate) / (ET[k].dmg / ET[k].rate);
 function siteSpot() {
   const H = G.hall; for (let i = 0; i < 400; i++) {
     const a = rnd(TAU), r = rnd(46, 100), x = Math.round(H.x + Math.cos(a) * r), z = Math.round(H.z + Math.sin(a) * r); if (x < 14 || z < 14 || x > N - 15 || z > N - 15) continue; const c = z * N + x;

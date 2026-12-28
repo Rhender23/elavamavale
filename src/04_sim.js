@@ -13,7 +13,7 @@ const lightAt = (x, z) => Math.max(W.light[cellOf(x, z)] / 255, 1 - darkness());
 
 function initWorld(w) {
   setSize(w.size || 256); W = w; W.roads = new Set(); W.occ = new Int32Array(NN); W.road = new Uint8Array(NN); W.pass = new Uint8Array(NN); W.light = new Uint8Array(NN); W.ward = new Uint8Array(NN); W.nodeAt = new Int32Array(NN).fill(-1);
-  W.nn = w.nodes.length / 5; W.amt = new Uint8Array(W.nn); W.res = new Int32Array(W.nn); W.grow = new Float32Array(W.nn).fill(1); W.flow = new Float32Array(NN); W.prey = new Float32Array(NN).fill(1e6); W.preyKey = '-'; W.mod = {}; W.chunk = Array.from({ length: CH * CH }, () => []);
+  W.nn = w.nodes.length / 5; W.amt = new Uint8Array(W.nn); W.res = new Int32Array(W.nn); W.grow = new Float32Array(W.nn).fill(1); W.flow = new Float32Array(NN); W.prey = new Float32Array(NN); W.hearth = new Float32Array(NN).fill(1e6); W.preyKey = '-'; W.mod = {}; W.chunk = Array.from({ length: CH * CH }, () => []);
   for (let i = 0; i < W.nn; i++) { const x = W.nodes[i * 5], z = W.nodes[i * 5 + 1], k = W.nodes[i * 5 + 2]; W.amt[i] = [5, 5, 3, 4, 26, 45][k]; W.nodeAt[cellOf(x, z)] = i; W.chunk[(z >> 4) * CH + (x >> 4)].push(i); }
   for (let c = 0; c < NN; c++) updPass(c);
 }
@@ -51,11 +51,12 @@ function findPath(x0, z0, goal, max = 16000) {
   PF.budget -= it; return null;
 }
 /* distance field that draws the Hollow toward buildings; walls cost extra so gaps are found first */
-function buildFlow() {
-  const f = W.flow.fill(1e6), h = PF.heap; h.n = 0;
-  for (const b of G.b) if (!BT[b.k].line && !['gate', 'lantern', 'farm'].includes(b.k)) for (let z = b.z; z < b.z + b.d; z++) for (let x = b.x; x < b.x + b.w; x++) { f[z * N + x] = 0; h.push(0, z * N + x); }
+/* W.flow leads to the nearest building, W.hearth to the hall itself */
+function buildFlow() { flowTo(W.flow, G.b); flowTo(W.hearth, G.b.filter(b => b.k === 'hall')); G.flowT = 4; G.flowDirty = false; }
+function flowTo(f, l) {
+  f.fill(1e6); const h = PF.heap; h.n = 0;
+  for (const b of l) if (!BT[b.k].line && !['gate', 'lantern', 'farm'].includes(b.k)) for (let z = b.z; z < b.z + b.d; z++) for (let x = b.x; x < b.x + b.w; x++) { f[z * N + x] = 0; h.push(0, z * N + x); }
   while (h.n) { const k = h.k[0], c = h.pop(); if (k > f[c] || k > 130) continue; for (let i = 0; i < 8; i += 2) { const n = c + DIR[i] + DIR[i + 1] * N; if (n < 0 || n >= NN) continue; const o = W.occ[n]; let p = o && G.bm.get(o)?.done ? 14 : W.pass[n] / 10; if (!p) continue; const d = f[c] + p; if (d < f[n]) { f[n] = d; h.push(d, n); } } }
-  G.flowT = 4; G.flowDirty = false;
 }
 
 /* what stands in the dark right now, and the way to it. Creatures take that before they try the town */
@@ -69,7 +70,7 @@ function buildPrey() {
 
 /* ----- game state ----- */
 function newGame(starter = true) {
-  G = { v: [], b: [], bm: new Map(), e: [], arrows: [], res: { wood: 90, stone: 45, food: 70, tools: 6, gold: 25, ore: 0, grain: 0, flour: 0, water: 40, light: 80, herb: 4, bone: 0, gem: 0 }, cap: {}, t: 0, id: 1, alarm: false, rooms: Array(12).fill(null), barrows: [], taken: [], goal: 0, log: [], morale: 70, grief: 0, won: false, over: null, ev: null, v2: 1, flags: {}, stat: { built: 0, slain: 0, born: 0, lost: 0 }, flowT: 0, wave: null, weather: { rain: 0, wind: .5, t: 60 }, spawn: [], sapT: 0, seed: W.seed, cross: null, v6: 1, items: [], brews: [], clouds: [], drops: [], mod: '' };
+  G = { v: [], b: [], bm: new Map(), e: [], arrows: [], res: { wood: 90, stone: 45, food: 70, tools: 6, gold: 25, ore: 0, grain: 0, flour: 0, water: 40, light: 120, herb: 4, bone: 0, gem: 0 }, cap: {}, t: 0, id: 1, alarm: false, rooms: Array(12).fill(null), barrows: [], taken: [], goal: 0, log: [], morale: 70, grief: 0, won: false, over: null, ev: null, v2: 1, flags: {}, stat: { built: 0, slain: 0, born: 0, lost: 0 }, flowT: 0, wave: null, weather: { rain: 0, wind: .5, t: 60 }, spawn: [], sapT: 0, seed: W.seed, cross: null, v6: 1, items: [], brews: [], clouds: [], drops: [], mod: '' };
   for (const k of RES) G.res[k] = G.res[k] || 0;
   for (let i = 0; i < W.barrows.length; i += 2) G.barrows.push({ id: G.id++, x: W.barrows[i] + .5, z: W.barrows[i + 1] + .5, hp: 260, max: 260, t: 0 });
   const X = W.sx, Z = W.sz; for (let c = 0; c < NN; c++) updPass(c);
@@ -152,7 +153,7 @@ function removeB(b) {
 }
 function destroyB(b, calm) {
   const inn = G.v.filter(v => v.inside === b.id); removeB(b); HOOK.fx('rubble', b.x + b.w / 2, hAt(b.x, b.z), b.z + b.d / 2, 14 + b.w * b.d * 2); HOOK.snd('crash', b.x, b.z);
-  if (!calm) { for (const v of inn) { v.dread = Math.min(99, v.dread + 25); hurtV(v, 8); } if (!BT[b.k].line) HOOK.say(`${BT[b.k].n} has fallen!`, 'bad', b.x, b.z); if (b.k === 'hall') gameOver('The Hearth went out. The dark keeps the vale now.'); }
+  if (!calm) { for (const v of inn) { v.dread = Math.min(99, v.dread + 25); hurtV(v, 8); } if (isNight() && nightNo() > 2 && inn.length && G.e.some(e => !e.home && hyp(e.x - b.x - b.w / 2, e.z - b.z - b.d / 2) < 6)) { const v = inn.filter(v => !v.gone && !v.guard)[0]; if (v) takeV(v); } if (!BT[b.k].line) HOOK.say(`${BT[b.k].n} has fallen!`, 'bad', b.x, b.z); if (b.k === 'hall') gameOver('The Hearth went out. The dark keeps the vale now.'); }
   recount();
 }
 function recount() {
@@ -342,10 +343,11 @@ function* guard(v) {
     v.say = 'In the Watchtower'; while (v.tower === b.id && !v.order && G.bm.get(b.id) && !(v.hunger > 70 && G.res.food >= 1 && !G.e.length)) { v.act = 'in'; v.rest = Math.min(100, v.rest + DT); v.hp = Math.min(vmax(v), v.hp + DT * .25); yield; } return;
   }
   if (!v.order && !v.tower && hurtBad(v) && !about() && bedFor(v)) { yield* mend(v); return; }
+  if (!v.order && v.hp < vmax(v) * .4 && about()) { const b = G.bm.get(v.wh); if (b && b.done) { yield* fallBack(v, b); return; } }
   const o = v.order, W0 = v.post || { x: v.x, z: v.z }; let tgt = null, q = o && o.t === 'move' ? 2.5 : 9;
   if (o && o.t === 'attack') { tgt = G.e.find(e => e.id === o.id) || G.barrows.find(b => b.id === o.id && b.hp > 0); if (!tgt) { v.order = null; return; } const c = G.e.find(e => hyp(e.x - v.x, e.z - v.z) < 1.6); if (c) tgt = c; }
   else if (o && o.t === 'hunt') { q = 1e9; for (const e of G.e) { const d = hyp(e.x - v.x, e.z - v.z); if (!e.home && e.rise <= 0 && d < q) { q = d; tgt = e; } } if (!tgt) { v.order = null; return; } }
-  else for (const e of G.e) { let d = hyp(e.x - v.x, e.z - v.z); if (d > 3 && litHarm(e) < 1) d += 4; if (d < q && hyp(e.x - W0.x, e.z - W0.z) < 16) { q = d; tgt = e; } }
+  else for (const e of G.e) { let d = hyp(e.x - v.x, e.z - v.z); if (d > 3 && litHarm(e) < 1) d += 6; if (d < q && hyp(e.x - W0.x, e.z - W0.z) < 16) { q = d; tgt = e; } }
   if (tgt) {
     const A = arms(v), barrow = !tgt.k, R = Math.max(barrow ? 3.3 : 1.35 + (sizeOf(tgt) - 1) * .3, A.reach); v.say = 'Fighting'; if (v.hero && tgt.k && heroMove(v, A)) { face(v, tgt.x, tgt.z); yield* wait(v, .5, 'work'); return; }
     if (hyp(tgt.x - v.x, tgt.z - v.z) > R) { const until = G.t + .8, c = cellOf(tgt.x, tgt.z), D = hyp(tgt.x - v.x, tgt.z - v.z), out = barrow && o && !o.met; if (barrow) v.say = 'Off to the ' + siteWord(tgt);
@@ -434,11 +436,13 @@ function tryMove(e, dx, dz, sp) {
 }
 /* a night keeps its number after midnight */
 const nightNo = () => dayNo() - (hour() < 12 ? 1 : 0);
+/* the night going on now, or by day the one to come */
+const nextNight = () => dayNo() - (hour() < 6 ? 1 : 0);
 function stepE(e) {
-  const T = ET[e.k]; e.px = e.x; e.pz = e.z; if (e.flash > 0) e.flash -= DT; if (e.rise > 0) { e.rise -= DT * 1.2; return; } e.cd -= DT; const day = !isNight(), c0 = cellOf(e.x, e.z), hot = W.ward[c0] > WARD, nn = nightNo(), S = sizeOf(e), shy = T.shy && !e.bold && !e.home && !(e.rage > 0) && !(e.k === 'wailer' && e.lamp); if (e.rage > 0) e.rage -= DT; if (e.dazed > 0) e.dazed -= DT; if (e.chill > 0) { e.chill -= DT; e.cd += DT * .5; } if (e.zz > 0) { e.zz -= DT; if (!T.big || G.n % 60 < 30) { e.act = ''; return; } } let sp = T.sp * DT * (hot && !shy ? .7 : 1) * (e.rage > 0 ? 1.4 : 1) * (e.dazed > 0 ? .4 : 1) * (e.chill > 0 ? .25 : 1) * (habit('haste', nn) && !e.home ? 1.2 : 1);
-  if (e.fire > 0) { e.fire -= DT; e.burn = .3; e.hp -= DT * 6; if (e.hp <= 0) { killE(e); return; } } if (!hot && e.hp < e.max && !e.home && habit('mend', nn)) e.hp = Math.min(e.max, e.hp + e.max * .012 * DT); const hurt = T.dmg * e.dm * (!e.home && !day && !hot ? 1.8 : 1) * (e.rage > 0 ? 1.5 : 1);
+  const T = ET[e.k]; e.px = e.x; e.pz = e.z; if (e.flash > 0) e.flash -= DT; if (e.rise > 0) { e.rise -= DT * 1.2; return; } e.cd -= DT; const day = !isNight(), c0 = cellOf(e.x, e.z), hot = W.ward[c0] > WARD, nn = nightNo(), S = sizeOf(e), shy = T.shy && !e.bold && !e.home && !(e.rage > 0) && !(e.k === 'wailer' && e.lamp); if (e.rage > 0) e.rage -= DT; if (e.dazed > 0) e.dazed -= DT; if (e.chill > 0) { e.chill -= DT; e.cd += DT * .5; } if (e.zz > 0) { e.zz -= DT; if (!T.big || G.n % 60 < 30) { e.act = ''; return; } } let sp = T.sp * DT * (hot && !shy ? e.bold ? .85 : .7 : 1) * (e.rage > 0 ? 1.4 : 1) * (e.dazed > 0 ? .4 : 1) * (e.chill > 0 ? .25 : 1) * (habit('haste', nn) && !e.home ? 1.2 : 1);
+  if (e.fire > 0) { e.fire -= DT; e.burn = .3; e.hp -= DT * 6; if (e.hp <= 0) { killE(e); return; } } if (!hot && e.hp < e.max && !e.home && habit('mend', nn)) e.hp = Math.min(e.max, e.hp + e.max * .012 * DT); const hurt = T.dmg * e.dm * (e.home || day || hot ? 1 : nn < 4 ? 1.5 : 2.4) * (e.rage > 0 ? 1.5 : 1);
   /* light slows and burns every creature, the big ones less */
-  if (hot) { e.hp -= DT * W.ward[c0] / 255 * T.lit * (habit('shroud', nn) ? .6 : 1) * (1 + .25 * (bestLv('chandler') - 1)); e.burn = .3; if (Math.random() < .1) HOOK.fx('spark', e.x, yAt(e.x, e.z) + 1, e.z, 1); if (e.hp <= 0) { killE(e); return; } } else if (e.burn > 0) e.burn -= DT;
+  if (hot) { e.hp -= DT * W.ward[c0] / 255 * T.lit * (e.bold ? .2 : 1) * (habit('shroud', nn) ? .6 : 1) * (1 + .25 * (bestLv('chandler') - 1)); e.burn = .3; if (Math.random() < .1) HOOK.fx('spark', e.x, yAt(e.x, e.z) + 1, e.z, 1); if (e.hp <= 0) { killE(e); return; } } else if (e.burn > 0) e.burn -= DT;
   if (day && !e.home) { e.hp -= DT * Math.max(9, e.max / 9); if (Math.random() < .12) HOOK.fx('ash', e.x, yAt(e.x, e.z) + 1, e.z, 1); if (e.hp <= 0) { killE(e); return; } }
   if ((e.tt -= DT) < 0) {
     e.tt = rnd(.35, .6); e.tgt = null; let q = e.k === 'stalker' ? 13 : T.reach ? 11 : T.big ? 9 : 7; for (const v of G.v) { if (v.inside) continue; let d = hyp(v.x - e.x, v.z - e.z) - (v.guard ? 1 : 0); if (!e.home && d > 3 && !day && W.ward[cellOf(v.x, v.z)] <= WARD) d = Math.max(3, d * .5); if (d < q && !(shy && W.ward[cellOf(v.x, v.z)] > WARD && d > 2)) { q = d; e.tgt = v; } } if (G.bots) for (const v of G.bots) { const d = hyp(v.x - e.x, v.z - e.z) - 1; if (d < q && !(shy && W.ward[cellOf(v.x, v.z)] > WARD && d > 2)) { q = d; e.tgt = v; } }
@@ -453,14 +457,14 @@ function stepE(e) {
     if (g) { const gx = g.w && g.d ? g.x + g.w / 2 : g.x, gz = g.w && g.d ? g.z + g.d / 2 : g.z; e.f = Math.atan2(gx - e.x, gz - e.z); if (e.cd <= .4) e.act = 'hit'; else e.act = ''; if (e.cd <= 0) { e.cd = T.rate; G.arrows.push({ x: e.x, y: yAt(e.x, e.z) + 1.1, z: e.z, t: g, dmg: hurt, a: 0, spit: 1 }); HOOK.snd('snuff', e.x, e.z); } return; } }
   const t = e.tgt;
   if (t && !t.gone && !t.inside) {
-    const d = hyp(t.x - e.x, t.z - e.z); if (d < 1.25 + (S - 1) * .55) { e.f = Math.atan2(t.x - e.x, t.z - e.z); e.act = 'hit'; if (e.cd <= 0) { e.cd = T.rate; hurtV(t, hurt * rnd(.8, 1.2), e); if (e.k === 'giant') stomp(e, hurt); HOOK.snd('hit', e.x, e.z); } return; }
+    const d = hyp(t.x - e.x, t.z - e.z); if (d < 1.25 + (S - 1) * .55) { e.f = Math.atan2(t.x - e.x, t.z - e.z); e.act = 'hit'; if (e.cd <= 0) { e.cd = T.rate; hurtV(t, hurt * (hot && !day && t.guard ? .6 : 1) * rnd(.8, 1.2), e); if (e.k === 'giant') stomp(e, hurt); HOOK.snd('hit', e.x, e.z); } return; }
     if (shy && d > 2 && W.ward[cellOf(e.x + (t.x - e.x) / d, e.z + (t.z - e.z) / d)] > WARD) { e.tgt = null; } else { e.act = 'walk'; e.ph += sp * 4; const r = tryMove(e, t.x - e.x, t.z - e.z, sp); if (r && r.id) { if (shy && W.ward[cellOf(r.x + r.w / 2, r.z + r.d / 2)] > WARD) e.tgt = null; else smash(e, r, hurt); } return; }
   }
   if (e.lamp && G.bm.get(e.lamp.id) && !(e.lamp.snuff > 0)) { const d = hyp(e.lamp.x + .5 - e.x, e.lamp.z + .5 - e.z); if (d < 2.4) { e.lamp.snuff = 45; HOOK.fx('smoke', e.lamp.x + .5, hAt(e.lamp.x, e.lamp.z) + 2, e.lamp.z + .5, 6); HOOK.snd('snuff', e.x, e.z); e.lamp = null; } else { const r = tryMove(e, e.lamp.x - e.x, e.lamp.z - e.z, sp); e.ph += sp * 4; if (r && r.id) smash(e, r, hurt); return; } }
-  const c = cellOf(e.x, e.z), F = !e.home && !day && W.prey[c] < FAR ? W.prey : W.flow; let bn = c, bd = F[c]; const off = (e.id * 2) % 8; for (let k = 0; k < 8; k += 2) { const i = (k + off) % 8, n = c + DIR[i] + DIR[i + 1] * N; if (n >= 0 && n < NN && F[n] < bd) { bd = F[n]; bn = n; } }
+  const c = cellOf(e.x, e.z), dark = !e.home && !day && W.prey[c] < FAR, F = dark && (e.id % 2 || nn < 4) ? W.prey : !e.home && !day && (dark || e.bold || T.big && nn > 6) && W.hearth[c] < 1e6 ? W.hearth : W.flow; let bn = c, bd = F[c]; const off = (e.id * 2) % 8; for (let k = 0; k < 8; k += 2) { const i = (k + off) % 8, n = c + DIR[i] + DIR[i + 1] * N; if (n >= 0 && n < NN && F[n] < bd) { bd = F[n]; bn = n; } }
   if (bn === c) { const u = F === W.prey && W.occ[c] && G.bm.get(W.occ[c]); if (u) smash(e, u, hurt); else if (W.flow[c] >= 1e6) { const H = G.hall; if (H) tryMove(e, H.x - e.x, H.z - e.z, sp); } return; }
   /* at the edge of the light: circle, looking for a dark way in. For the first three nights that is all they do. Later, some lose patience and walk in burning */
-  if (shy && W.ward[bn] > WARD) { if ((e.k === 'husk' ? habit('nerve', nn) : e.k === 'stalker' ? habit('dart', nn) : e.k === 'skitter' || e.k === 'knight') && (e.nerve = (e.nerve === undefined ? Math.max(8, 44 - nightNo() * 4) + rnd(12) : e.nerve) - DT) <= 0) e.bold = 1; const a = Math.atan2((bn / N | 0) + .5 - e.z, bn % N + .5 - e.x) + (e.id & 1 ? 1.75 : -1.75); tryMove(e, Math.cos(a), Math.sin(a), sp * .7); e.ph += sp * 3; e.act = 'walk'; return; }
+  if (shy && W.ward[bn] > WARD) { if ((e.k === 'husk' ? habit('nerve', nn) : e.k === 'stalker' ? habit('dart', nn) : e.k === 'skitter' || e.k === 'knight') && (e.nerve = (e.nerve === undefined ? Math.max(3, 27 - nightNo() * 3) + rnd(10) : e.nerve) - DT) <= 0) e.bold = 1; const a = Math.atan2((bn / N | 0) + .5 - e.z, bn % N + .5 - e.x) + (e.id & 1 ? 1.75 : -1.75); tryMove(e, Math.cos(a), Math.sin(a), sp * .7); e.ph += sp * 3; e.act = 'walk'; return; }
   const o = W.occ[bn], ob = o && G.bm.get(o); if (ob && ob.done && (ob.k !== 'farm' || F === W.prey && unlit(ob))) { e.f = Math.atan2(bn % N + .5 - e.x, (bn / N | 0) + .5 - e.z); smash(e, ob, hurt); return; }
   const tx = bn % N + .5, tz = (bn / N | 0) + .5;
   let sx = 0, sz = 0; for (const u of G.e) if (u !== e) { const dx = e.x - u.x, dz = e.z - u.z, d = dx * dx + dz * dz; if (d < .8 && d > 0) { sx += dx; sz += dz; } }
@@ -468,7 +472,7 @@ function stepE(e) {
 }
 /* giants do not hit one thing at a time */
 function stomp(e, d) { if (!habit('quake', nightNo())) return; HOOK.fx('dust', e.x, yAt(e.x, e.z), e.z, 14); HOOK.snd('thud', e.x, e.z); for (const b of [...G.b]) if (hyp(b.x + b.w / 2 - e.x, b.z + b.d / 2 - e.z) < 5) { b.hp -= d * .35; b.flash = .12; if (b.hp <= 0) destroyB(b); } }
-function smash(e, b, d) { const T = ET[e.k]; e.act = 'hit'; if (e.cd > 0) return; e.cd = T.rate; b.hp -= d * (T.big ? 1.4 : 1); b.flash = .12; if (e.k === 'giant') stomp(e, d); HOOK.fx(b.k === 'wall' || b.k === 'gate' ? 'chip' : 'stone', e.x + Math.sin(e.f), yAt(e.x, e.z) + 1, e.z + Math.cos(e.f), 4); HOOK.snd('thud', e.x, e.z); if ((!b.warn || G.t - b.warn > 45) && !(G.t - G.warnT < 15)) { b.warn = G.warnT = G.t; if (!BT[b.k].line) HOOK.say(`${BT[b.k].n} is under attack!`, 'bad', b.x, b.z); } if (b.hp <= 0) destroyB(b); }
+function smash(e, b, d) { const T = ET[e.k]; e.act = 'hit'; if (e.cd > 0) return; e.cd = T.rate; b.hp -= d * (T.big ? 1.4 : 1) * (e.bold ? 2 : 1); b.flash = .12; if (e.k === 'giant') stomp(e, d); HOOK.fx(b.k === 'wall' || b.k === 'gate' ? 'chip' : 'stone', e.x + Math.sin(e.f), yAt(e.x, e.z) + 1, e.z + Math.cos(e.f), 4); HOOK.snd('thud', e.x, e.z); if ((!b.warn || G.t - b.warn > 45) && !(G.t - G.warnT < 15)) { b.warn = G.warnT = G.t; if (!BT[b.k].line) HOOK.say(`${BT[b.k].n} is under attack!`, 'bad', b.x, b.z); } if (b.hp <= 0) destroyB(b); }
 function shoot(x, y, z, t, dmg, S) { G.arrows.push({ x, y, z, t, dmg, a: 0, fire: S && S.fire, blast: S && S.blast }); HOOK.snd('arrow', x, z); }
 
 /* light field: read by dread, by stalkers, and by the renderer */
@@ -500,7 +504,7 @@ function step() {
   while (G.spawn.length && G.spawn[0].at <= G.t) { const s = G.spawn.shift(), p = s.pack && G.packAt && G.t - G.packAt[2] < 1 ? [G.packAt[0] + rnd(-1.5, 1.5), G.packAt[1] + rnd(-1.5, 1.5)] : spawnPoint(); if (p) { if (s.pack) G.packAt = [p[0], p[1], G.t]; if (!W.pass[cellOf(p[0], p[1])]) { const c = openNear(p[0], p[1]); p[0] = c % N + .5; p[1] = (c / N | 0) + .5; } riseE(s, p); } } stepClouds(); stepTurrets(); stepBots();
   if ((G.flowT -= DT) < 0 && G.e.length && G.flowDirty) buildFlow(); if (!((G.preyT -= DT) > 0) && G.e.length) buildPrey();
   for (let i = G.e.length - 1; i >= 0; i--) if (G.e[i]) stepE(G.e[i]);
-  for (const b of G.b) { if (ready(b)) b.wait = (b.wait || 0) + DT; else b.wait = total(b.out) ? b.wait || 0 : 0; if (b.flash > 0) b.flash -= DT; if (b.busy > 0) b.busy -= DT; b.age += DT; if (b.snuff > 0) b.snuff -= DT; if (b.rush > 0) b.rush -= DT * .6; if (b.k === 'tower' || b.k === 'hall') { if ((b.cd -= DT) < 0 && b.done && G.e.length && b.occ) { const TS = b.k === 'tower' ? towerStat(b) : null, lord = TS && inTower(b); let q = TS ? TS.rng : 9, t = null; const cx = b.x + b.w / 2, cz = b.z + b.d / 2; for (const e of G.e) { const d = hyp(e.x - cx, e.z - cz); if (d < q && e.rise <= 0) { q = d; t = e; } } if (t) { b.cd = TS ? 1.3 / (.7 + .06 * (lord ? lord.s.nerve : 5)) : clamp(5 / b.occ, .8, 3); shoot(cx, hAt(cx, cz) + BT[b.k].h * .8, cz, t, (TS ? TS.dmg : 5) * G.arm, TS); if (lord) gainXP(lord, .25); } else b.cd = .3; } } }
+  for (const b of G.b) { if (ready(b)) b.wait = (b.wait || 0) + DT; else b.wait = total(b.out) ? b.wait || 0 : 0; if (b.flash > 0) b.flash -= DT; if (b.busy > 0) b.busy -= DT; b.age += DT; if (b.snuff > 0) b.snuff -= DT; if (b.rush > 0) b.rush -= DT * .6; if (b.k === 'tower' || b.k === 'hall') { if ((b.cd -= DT) < 0 && b.done && G.e.length && b.occ && (b.k === 'tower' || G.res.light > 0)) { const TS = b.k === 'tower' ? towerStat(b) : null, lord = TS && inTower(b); let q = TS ? TS.rng : 9, t = null; const cx = b.x + b.w / 2, cz = b.z + b.d / 2; for (const e of G.e) { const d = hyp(e.x - cx, e.z - cz) * (litHarm(e) < 1 ? 1.8 : 1); if (d < q && e.rise <= 0) { q = d; t = e; } } if (t) { b.cd = TS ? 1.3 / (.7 + .06 * (lord ? lord.s.nerve : 5)) : clamp(5 / b.occ, .8, 3); shoot(cx, hAt(cx, cz) + BT[b.k].h * .8, cz, t, (TS ? TS.dmg : 3) * G.arm, TS); if (lord) gainXP(lord, .25); } else b.cd = .3; } } }
   for (let i = G.arrows.length - 1; i >= 0; i--) { const a = G.arrows[i], t = a.t, bl = a.spit && t.k && BT[t.k], tx = bl ? t.x + t.w / 2 : t.x, tz = bl ? t.z + t.d / 2 : t.z, ty = yAt(tx, tz) + (t.k && ET[t.k] ? sizeOf(t) : 1), dx = tx - a.x, dy = ty - a.y, dz = tz - a.z, d = hyp(dx, dy, dz), s = (a.spit ? 11 : 20) * DT; a.a = Math.atan2(dx, dz); if (d < s || t.hp <= 0) { G.arrows.splice(i, 1); if (t.hp > 0) land(a, t, bl, tx, tz); } else { a.x += dx / d * s; a.y += dy / d * s; a.z += dz / d * s; } }
 }
 /* where a shot ends: spit hurts people and buildings, tower bolts may burn or burst */
@@ -512,12 +516,13 @@ function land(a, t, bl, x, z) {
 /* the dark calls them. The more of the village lies unlit, the more climb out, on top of what the night had planned */
 function callDark() {
   if (nightNo() < 2 || hour() > 4 && hour() < 12) return; const l = G.b.filter(b => b.done && !BT[b.k].line && !BT[b.k].gate && b.k !== 'hall'), s = l.length ? l.filter(unlit).length / l.length : 0; if (s < .25) return; if (G.darkN !== nightNo()) { G.darkN = nightNo(); if (HOOK.need) HOOK.need(); }
-  let m = budget(nightNo()) * .42 * s; const K = ['husk', 'husk', ...(nightNo() > 2 ? ['stalker'] : []), ...(nightNo() > 8 ? ['brute'] : [])]; while (m > 0) { const k = pick(K); if (ET[k].cost > m && Math.random() > m / ET[k].cost) break; m -= ET[k].cost; const p = spawnPoint(); if (p) riseE({ k }, p); }
+  let m = budget(nightNo()) * (nightNo() < 4 ? .3 * s : 4 * (s - .15) * Math.min(1.5, nightNo() / 4 - .25)); const K = ['husk', 'husk', ...(nightNo() > 2 ? ['stalker'] : []), ...(nightNo() > 8 ? ['brute'] : [])]; while (m > 0) { const k = pick(K); if (ET[k].cost > m && Math.random() > m / ET[k].cost) break; m -= ET[k].cost; const p = spawnPoint(); if (p) riseE({ k }, p); }
 }
 function second() {
   for (const b of [...G.b]) if (b.fire > 0) { b.fire--; b.hp -= 4; HOOK.fx('fire', b.x + rnd(b.w), hAt(b.x, b.z) + 1.4, b.z + rnd(b.d), 3); if (b.hp <= 0) destroyB(b); }
   const occ = {}; let dread = 0; for (const v of G.v) { if (v.inside) occ[v.inside] = (occ[v.inside] || 0) + 1; dread += v.dread; } G.chapelOn = false;
-  let burn = 0; const dk = darkness() > .5; for (const b of G.b) { b.occ = occ[b.id] || 0; if (b.k === 'chapel' && b.occ) G.chapelOn = true; if (b.k === 'lantern' && b.done && dk) burn += lampBurn(b); if (b.done && BT[b.k].job) { const n = workersOf(b).length; if (!n) b.st = 'idle'; else if (b.st === 'idle') b.st = 'ok'; } }
+  const dk = darkness() > .5; let burn = 0; for (const b of G.b) { b.occ = occ[b.id] || 0; if (b.k === 'chapel' && b.occ) G.chapelOn = true; if (b.k === 'lantern' && b.done && dk) burn += lampBurn(b); if (b.done && BT[b.k].job) { const n = workersOf(b).length; if (!n) b.st = 'idle'; else if (b.st === 'idle') b.st = 'ok'; } }
+  if (dk) burn = Math.max(burn, HEARTHBURN);
   G.res.light = Math.max(0, G.res.light - burn * (G.mod === 'storm' ? 2 : 1)); G.res.water = Math.max(0, G.res.water - G.v.length * .0105); G.res.tools = Math.max(0, G.res.tools - G.v.length * .0003);
   if (dk && burn && G.res.light <= 0 && !G.flags.nowood) { G.flags.nowood = 1; if (HOOK.need) HOOK.need(); } if (G.res.water < 1 && !G.flags.dry) { G.flags.dry = 1; if (HOOK.need) HOOK.need(); } if (G.res.water > 8) G.flags.dry = 0; if (G.res.light > 5) G.flags.nowood = 0;
   if (G.res.food < 1 && !G.flags.nofood) { G.flags.nofood = 1; if (HOOK.need) HOOK.need(); } if (G.res.food > 10) G.flags.nofood = 0;
@@ -537,7 +542,7 @@ function second() {
 function dawn() {
   const n = G.v.length; G.spawn = []; G.big = false; G.mod = ''; const night = dayNo() - 1; HOOK.best(night); if (night >= WIN && !G.won && !G.demo) { G.won = true; if (HOOK.win) HOOK.win(night); } refill(); findSites(); findThings();
   staffTowers(); if (G.alarm) { G.alarm = false; HOOK.say('Dawn. The bell falls silent.', 'quiet'); }
-  G.gift = Math.round(n * G.morale / 160); G.res.gold = Math.min(G.cap.gold, G.res.gold + G.gift); { const h = G.b.filter(b => b.done && BT[b.k].beds).slice(0, G.gift); h.forEach((b, i) => HOOK.coins(Math.floor(G.gift / h.length) + (i < G.gift % h.length), b.x + b.w / 2, b.z + b.d / 2)); }
+  G.gift = Math.round(n * G.morale / 110); G.res.gold = Math.min(G.cap.gold, G.res.gold + G.gift); { const h = G.b.filter(b => b.done && BT[b.k].beds).slice(0, G.gift); h.forEach((b, i) => HOOK.coins(Math.floor(G.gift / h.length) + (i < G.gift % h.length), b.x + b.w / 2, b.z + b.d / 2)); }
   for (let i = G.taken.length - 1; i >= 0; i--) if (Math.random() < .18) { const t = G.taken.splice(i, 1)[0], H = G.hall; comeBack(t, H.x + 2, H.z + 6, { post: { x: H.x + 2, z: H.z + 7 }, dread: 50, hp: 25 }); HOOK.say(`${t.n} walked out of the fog, barefoot and alive.`, 'good'); }
   const room = G.beds - G.v.length; let k = room > 0 && G.morale >= 42 && G.res.food > 8 ? Math.min(room, 1 + (Math.random() < G.morale / 100) + (dayNo() < 5) + (G.morale > 75)) : 0; if (dayNo() > 3 && !k && G.v.length < 4) k = 2;
   if (k) { const p = edgePoint(); const c = []; for (let i = 0; i < k; i++) { const v = addV(p[0] + rnd(-1, 1), p[1] + rnd(-1, 1)), t = pick(Object.keys(STATS)); v.s[t] = Math.min(9, v.s[t] + irnd(2, 4)); c.push(v.n); G.stat.born++; } HOOK.say(`${c.length > 1 ? c.slice(0, -1).join(', ') + ' and ' + c[c.length - 1] : c[0]} arrived seeking a home.`, 'good', p[0], p[1]); HOOK.snd('coin'); }

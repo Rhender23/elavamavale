@@ -47,8 +47,8 @@ function* tinker(v, b) {
 }
 function stepTurrets() {
   if (!G.e.length) return; let l = 0; for (const b of G.b) if (b.k === 'turret' && b.done && (b.cd -= DT) < 0) {
-    if (!l) { const w = shop(); l = w ? lvOf(w) : 1; } let q = 9 + l * .5, t = null; const x = b.x + .5, z = b.z + .5; for (const e of G.e) { const d = hyp(e.x - x, e.z - z); if (d < q && e.rise <= 0) { q = d; t = e; } }
-    if (t) { b.cd = 1.1; b.f = Math.atan2(t.x - x, t.z - z); shoot(x, hAt(x, z) + 1.2, z, t, 6 * (1 + .3 * (l - 1)) * G.arm, { fire: l > 1 }); } else b.cd = .3;
+    if (!l) { const w = shop(); l = w ? lvOf(w) : 1; } let q = 9 + l * .5, t = null; const x = b.x + .5, z = b.z + .5; for (const e of G.e) { const d = hyp(e.x - x, e.z - z) * (litHarm(e) < 1 ? 1.8 : 1); if (d < q && e.rise <= 0) { q = d; t = e; } }
+    if (t) { b.cd = 1.1; b.f = Math.atan2(t.x - x, t.z - z); shoot(x, hAt(x, z) + 1.2, z, t, 4 * (1 + .3 * (l - 1)) * G.arm, { fire: l > 1 }); } else b.cd = .3;
   }
 }
 /* ----- clockwork: fells trees by day, and creatures whenever there are any ----- */

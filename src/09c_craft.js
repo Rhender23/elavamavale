@@ -48,6 +48,7 @@ HOOK.hero = v => { UI.chron.unshift([dayNo(), `${v.n} became a hero: ${MOVES[v.h
 const MEET = [], cap1 = t => t[0].toUpperCase() + t.slice(1), portrait = mug;
 const bio = v => `<p class="dim">${quirkOf(v)}</p>`;
 const MEETS = {
+  first: v => ['Your first guard', `${bio(v)}<p>${skill(v, 'might')}, ${skill(v, 'nerve')}</p>`],
   guard: v => [`Level ${v.lv} guard`, `${bio(v)}<p>${v.kills ? `${v.kills} creature${v.kills > 1 ? 's' : ''} turned to ash. ` : ''}${skill(v, 'might')}, ${skill(v, 'nerve')}</p>`],
   hero: v => ['Has become a hero', `${bio(v)}<p>${ico('star', 24)} <b>${MOVES[v.hero].n}</b><br>${MOVES[v.hero].tx}.</p>`],
   alch: v => ['Your Alchemist', `${bio(v)}<p>Mixes what you find into clouds of fire, light and healing, and throws them at night.</p><p>${skill(v, 'wits')}. ${v.s.wits >= 6 ? 'Clever enough to be trusted with it.' : v.s.wits <= 3 ? 'Expect some accidents.' : 'It goes wrong now and then.'}</p>`],
@@ -56,6 +57,7 @@ const MEETS = {
 function meetSoon() {
   if (!G || G.demo || G.guide != null) return; G.met = G.met || {};
   for (const b of G.b) if ((b.k === 'alch' || b.k === 'workshop') && b.done) { const w = workersOf(b)[0]; if (w && !G.met[b.k + w.id]) { G.met[b.k + w.id] = 1; MEET.push([b.k, w.id]); } }
+  if (!G.met.first) { const v = G.v.find(v => v.guard); if (v) { G.met.first = 1; if (v.lv < 3) MEET.unshift(['first', v.id]); } }
   if (!MEET.length || UI.modal || UI.panel || UI.build || UI.send || UI.aim || QUEST.length || UI.qT > LOOP.t || PT.size || G.ev || about()) return;
   const [k, id] = MEET.shift(), v = G.v.find(v => v.id === id); if (!v || k === 'hero' && !v.hero) return; const [t, h] = MEETS[k](v), at = v.inside && G.bm.get(v.inside); if (CAM.mode === 'follow') CAM.mode = 'iso'; lookAt(at ? at.x + at.w / 2 : v.x, at ? at.z + at.d / 2 : v.z);
   modal(`<div class="meet">${portrait(v)}<div><h2>${esc(v.n)}</h2><p>${t}</p></div></div>${h}<button class="on" data-a="done">Good to know you</button>`); HOOK.snd('bell');
@@ -77,7 +79,7 @@ HOOK.made = (it, v, b, up) => { if (G.demo) return; UI.chron.unshift([dayNo(), `
 /* each night opens with its number and the face of what is new */
 const nightPic = (P, s = 64) => ET[P[1]] ? `<img src="${blueprint(P[1], 1)}" width="${s}" height="${s}" alt="" style="width:${s}px;height:${s}px;margin:0">` : ico(P[1], s);
 HOOK.night = (n, P) => { if (!G.demo) { QUEST.push({ h: `<p>${nightPic(P, 72)}<span><small>Night ${n} is coming</small>${P[0]}${lightLine()}</span></p>`, s: 3.4 }); if (Object.keys(P[2].add || {}).some(k => !ET[k] || ET[k].big)) setTimeout(() => HOOK.snd('roar'), 3000); } };
-const tonight = () => { const n = nightNo() < dayNo() ? nightNo() : dayNo(), P = nightPlan(n); return `<p class="rep">${nightPic(P, 56)}<span><span class="dim">Night ${n}</span><br>${P[0]}</span></p>`; };
+const tonight = () => { const n = nextNight(), P = nightPlan(n); return `<p class="rep">${nightPic(P, 56)}<span><span class="dim">Night ${n}</span><br>${P[0]}</span></p>`; };
 /* whether there is enough light in store to last until morning */
 const lightLine = () => { const a = Math.floor(G.res.light), n = Math.ceil(nightBurn()); return n ? `<br><span class="${a >= n ? 'good' : 'bad'}" style="font-size:16px">${ico('light', 16)} ${a} of ${n} light for tonight</span>` : ''; };
 const RECORD = { get() { try { return +localStorage.getItem('elavamavale.best') || 0; } catch (e) { return UI.best || 0; } }, set(n) { UI.best = Math.max(UI.best || 0, n); try { if (n > this.get()) localStorage.setItem('elavamavale.best', n); } catch (e) { } } };

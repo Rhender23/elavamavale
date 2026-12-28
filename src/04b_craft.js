@@ -8,7 +8,8 @@ function arms(v) { const w = v.w, D = w ? GEAR[w.k] : null; return { dmg: (6 + v
 const armor = v => v.guard && v.a ? GEAR[v.a.k].a * gpow(v.a) : 0;
 /* how many plain guards this one is worth, so barrows can count gear */
 const worth = v => { const w = v.w, D = w && GEAR[w.k]; return Math.sqrt((D ? (10 + D.d) / 10 * 15 / D.rate * gpow(w) : 1) * (1 + armor(v))) * (v.hero ? 1.6 : 1); };
-const strength = l => Math.floor(l.reduce((a, v) => a + Math.max(1, worth(v)), 0) + .01);
+/* a hurt guard counts for less */
+const strength = l => Math.floor(l.reduce((a, v) => a + Math.max(1, worth(v)) * Math.min(1, v.hp / vmax(v) / .75), 0) + .01);
 const score = it => !it ? 0 : GEAR[it.k].t === 'w' ? (10 + GEAR[it.k].d) * 15 / GEAR[it.k].rate * gpow(it) + (GEAR[it.k].reach > 3 ? 4 : 0) : (GEAR[it.k].a + (GEAR[it.k].glow ? .3 : 0)) * gpow(it);
 const upCost = it => { const c = {}, B = GEAR[it.k].cost; for (const k in B) c[k] = Math.ceil(B[k] * (.6 + .4 * it.lv)); if (it.lv > 1) c.gem = it.lv - 1; return c; };
 const allGear = () => [...G.v.filter(v => v.guard).flatMap(v => [v.w && [v.w, v], v.a && [v.a, v]]).filter(Boolean), ...G.items.map(i => [i, null])];
