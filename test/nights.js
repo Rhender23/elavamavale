@@ -1,5 +1,5 @@
 // How far does a village get? Plays the rules alone, without a screen. usage: node nights.js good|plain|poor seed [last night]
-const fs=require('fs'),vm=require('vm'),p=__dirname+'/../src/';const src=['01_util','02_worldgen','03_defs','04_sim','04b_craft','04c_sites','04d_more','04e_heroes','04f_events','04g_rooms','04h_people'].map(f=>fs.readFileSync(p+f+'.js','utf8')).join('\n');
+const fs=require('fs'),vm=require('vm'),p=__dirname+'/../src/';const src=['01_util','02_worldgen','03_defs','04_sim','04b_craft','04c_sites','04d_more','04e_heroes','04f_events','04g_rooms','04h_people','04i_lives'].map(f=>fs.readFileSync(p+f+'.js','utf8')).join('\n');
 const mode=process.argv[2]||'good',seed=+process.argv[3]||1,last=+process.argv[4]||60;
 vm.runInThisContext(src+`;Math.random=(a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296})(${seed}*7919);
 initWorld(genWorld(${seed},512));newGame();let over='';HOOK.event=()=>{const o=EVENTS[G.ev].opts;let i=o.findIndex(q=>!q[2]||q[2]());answer(i)};HOOK.over=t=>{over=t};

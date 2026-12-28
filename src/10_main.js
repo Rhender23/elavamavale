@@ -19,7 +19,7 @@ HOOK.save = save;
 function centre(snap) { const H = G.hall; CAM.mode = 'iso'; CAM.tx = H.x + 2.5; CAM.tz = H.z + 4.5; CAM.tdist = innerWidth < innerHeight ? 46 : 52; if (snap) { CAM.x = CAM.tx; CAM.z = CAM.tz; CAM.y = hAt(CAM.x, CAM.z) + .6; } }
 async function makeWorld(seed, demo) { const w = await genWorldAsync(seed); G = null; initWorld(w); newGame(true); G.demo = demo; relight(); worldTextures(); MB = null; FX.l.length = 0; }
 /* raised with every update, and shown on the title screen */
-const VERSION = 13;
+const VERSION = 14;
 function titleButtons() { $('#ver').textContent = `v${VERSION}`; { const r = RECORD.get(); $('#tag').textContent = r ? `Your best: ${r} night${r > 1 ? 's' : ''}` : 'Look after a small village. Build by day, survive 10 nights.'; } set($('#tbtn'), UI.hasSave ? `<button class="on" data-a="continue">Continue</button><button class="s" data-a="slots">All villages</button>` : `<button class="on" data-a="start">Start</button>`); }
 function enter() { document.body.classList.remove('t'); $('#toast').textContent = ''; UI.chron = []; UI.speed = UI.lastSpeed = 1; modal(null); deselect(); PT.clear(); ges = null; refresh(true); }
 /* the title-screen village is a real running game, so starting simply hands it over */

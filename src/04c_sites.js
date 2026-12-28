@@ -54,7 +54,7 @@ function siteLoot(b) {
   const w = Math.min(10, 4 + m), p = clamp(1 + Math.floor(q / 6), 1, 5), flask = (k, n) => { for (let i = 0; i < n; i++) if (G.brews.length < 12) G.brews.push({ k, p, w }); HOOK.flasks(); };
   put('gem', (1 + q / 5) * m, 0); if (b.dim === 'ember') { flask('fire', 1 + m); put('bone', q, 1); } else if (b.dim === 'drowned') { flask('heal', 1 + m); put('herb', q, 1); } else if (b.dim === 'hive') { put('herb', q * m, 1); put('bone', q * m, 2); }
   else if (b.dim === 'still') { for (const v of [...G.v]) if (v.guard && hyp(v.x - b.x, v.z - b.z) < 16) for (let i = 0; i < m; i++) gainXP(v, v.lv * 40); }
-  else { const o = pick(G.v), v = addV(b.x, b.z + 5, { n: o.n, s: Object.assign({}, o.s), cloth: o.cloth }); recount(); return `${v.n} came back twice. Neither will discuss it.`; }
+  else { const o = pick(G.v), v = addV(b.x, b.z + 5, { n: o.n, s: Object.assign({}, o.s), cloth: o.cloth, fid: fid(o) }); recount(); return `${v.n} came back twice. Neither will discuss it.`; }
   return DIM[b.dim].t;
 }
 
