@@ -69,7 +69,7 @@ function buildPrey() {
 
 /* ----- game state ----- */
 function newGame(starter = true) {
-  G = { v: [], b: [], bm: new Map(), e: [], arrows: [], res: { wood: 90, stone: 45, food: 70, tools: 6, gold: 25, ore: 0, grain: 0, flour: 0, water: 40, light: 40, herb: 4, bone: 0, gem: 0 }, cap: {}, t: 0, id: 1, alarm: false, rooms: Array(12).fill(null), barrows: [], taken: [], goal: 0, log: [], morale: 70, grief: 0, won: false, over: null, ev: null, v2: 1, flags: {}, stat: { built: 0, slain: 0, born: 0, lost: 0 }, flowT: 0, wave: null, weather: { rain: 0, wind: .5, t: 60 }, spawn: [], sapT: 0, seed: W.seed, cross: null, v6: 1, items: [], brews: [], clouds: [], drops: [], mod: '' };
+  G = { v: [], b: [], bm: new Map(), e: [], arrows: [], res: { wood: 90, stone: 45, food: 70, tools: 6, gold: 25, ore: 0, grain: 0, flour: 0, water: 40, light: 80, herb: 4, bone: 0, gem: 0 }, cap: {}, t: 0, id: 1, alarm: false, rooms: Array(12).fill(null), barrows: [], taken: [], goal: 0, log: [], morale: 70, grief: 0, won: false, over: null, ev: null, v2: 1, flags: {}, stat: { built: 0, slain: 0, born: 0, lost: 0 }, flowT: 0, wave: null, weather: { rain: 0, wind: .5, t: 60 }, spawn: [], sapT: 0, seed: W.seed, cross: null, v6: 1, items: [], brews: [], clouds: [], drops: [], mod: '' };
   for (const k of RES) G.res[k] = G.res[k] || 0;
   for (let i = 0; i < W.barrows.length; i += 2) G.barrows.push({ id: G.id++, x: W.barrows[i] + .5, z: W.barrows[i + 1] + .5, hp: 260, max: 260, t: 0 });
   const X = W.sx, Z = W.sz; for (let c = 0; c < NN; c++) updPass(c);
@@ -161,6 +161,7 @@ function recount() {
   s += n('vault') * 50; for (const k of RES) G.cap[k] = 60 + s; G.cap.food += n('larder') * 80; G.cap.gold += 200;
   beds += n('bunks') * 6; shelter += n('bunks') * 6;
   G.beds = beds; G.shelter = shelter; G.arm = n('armoury') ? 1.3 : 1; G.shrine = n('shrine'); G.infirm = n('infirm'); G.posts = G.b.reduce((a, b) => a + (b.k === 'watch' && b.done ? 3 + 2 * lvOf(b) : 0), 0); if (G.posts) G.posts += G.b.filter(b => b.k === 'tower' && b.done).length; G.hall = G.b.find(b => b.k === 'hall');
+  muster();
   for (const v of G.v) if (v.home && !G.bm.get(v.home)) v.home = 0;
   const cnt = {}; for (const v of G.v) if (v.home) cnt[v.home] = (cnt[v.home] || 0) + 1;
   for (const v of G.v) if (!v.home) for (const b of G.b) { if (!b.done || !BT[b.k].beds) continue; const cap = b.k === 'hall' ? shelter : bedsOf(b); if ((cnt[b.id] || 0) < cap) { v.home = b.id; cnt[b.id] = (cnt[b.id] || 0) + 1; break; } }
@@ -170,11 +171,11 @@ function assign(v, b) { if (v.guard) return false; if (b && workersOf(b).length 
 function bestFor(b) { const st = BT[b.k].stat; return G.v.filter(v => !v.guard && !v.job).sort((a, c) => c.s[st] - a.s[st])[0]; }
 /* the first two guards are cheap, each one after that costs a little more */
 const guardCost = () => 10 + 4 * Math.max(0, G.v.filter(v => v.guard).length - 1);
-function train(v) {
+function train(v, at) {
   if (G.v.filter(u => u.guard).length >= G.posts) return { ok: false, why: G.posts ? 'No room for more guards. Build another Watch house' : 'Build a Watch house first' };
   const c = { gold: guardCost() }; if (!afford(c)) return { ok: false, why: why(c), c };
   v = v || G.v.filter(u => !u.guard).sort((a, b) => (b.s.nerve + b.s.might - (b.job ? 4 : 0)) - (a.s.nerve + a.s.might - (a.job ? 4 : 0)))[0]; if (!v) return { ok: false, why: 'No one left to train' };
-  pay(c); v.guard = true; v.job = 0; v.hp = vmax(v); resetAI(v); dressUp(v); const w = G.b.filter(b => b.k === 'watch' && b.done).pop(); v.post = { x: w.x + w.w / 2 + rnd(-2, 2), z: w.z + w.d + 1.5 }; HOOK.snd('train', v.x, v.z); staffTowers(); return { ok: true, v };
+  pay(c); v.guard = true; v.job = 0; v.hp = vmax(v); resetAI(v); dressUp(v); const w = [at, ...watches().reverse()].find(b => b && b.done && rosterOf(b).length < placesIn(b)) || watches().pop(); v.wh = w.id; v.post = { x: w.x + w.w / 2 + rnd(-2, 2), z: w.z + w.d + 1.5 }; HOOK.snd('train', v.x, v.z); staffTowers(); return { ok: true, v };
 }
 function dig(i, k) { const R = ROOMS[k]; if (G.rooms[i]) return { ok: false, why: 'Already dug' }; if (i >= 3 && !(G.rooms[i - 3] && !G.rooms[i - 3].dig)) return { ok: false, why: 'Dig the room above first' }; if (!afford(R.cost)) return { ok: false, why: why(R.cost) }; pay(R.cost); G.rooms[i] = { k, dig: 25 }; return { ok: true }; }
 const rushRisk = b => { const w = workersOf(b); if (!w.length) return 1; const s = w.reduce((a, v) => a + v.s[BT[b.k].stat], 0) / w.length; return clamp(.5 - s * .035 - G.morale * .0015 + b.rush * .006, .06, .9); };
@@ -184,7 +185,7 @@ function rush(b) {
   if (Math.random() < r) { b.hp -= b.max * .25; for (const v of w) { v.dread = Math.min(99, v.dread + 15); hurtV(v, 10); } HOOK.fx('fire', b.x + b.w / 2, hAt(b.x, b.z) + 2, b.z + b.d / 2, 20); HOOK.snd('crash', b.x, b.z); HOOK.say(`Rushing the ${D.n} went wrong. A fire broke out.`, 'bad', b.x, b.z); if (b.hp <= 0) destroyB(b); return false; }
   const n = Math.min(res === 'tools' ? 3 : 10, G.cap[res] - G.res[res]); G.res[res] += Math.max(0, n); for (const v of w) gainXP(v, 6); HOOK.fx('spark', b.x + b.w / 2, hAt(b.x, b.z) + 3, b.z + b.d / 2, 16); HOOK.snd('bell', b.x, b.z); HOOK.say(`Rush worked: +${Math.floor(Math.max(0, n))} ${res}.`, 'good', b.x, b.z); return true;
 }
-function gainXP(v, n) { v.xp += n; if (v.xp >= v.lv * 40 && v.lv < 40) { v.xp = 0; v.lv++; const b = G.bm.get(v.job), k = v.guard ? pick(['might', 'nerve']) : b ? BT[b.k].stat : pick(Object.keys(STATS)); v.s[k] = Math.min(10, v.s[k] + 1); v.hp = Math.min(vmax(v), v.hp + 8); HOOK.fx('level', v.x, yAt(v.x, v.z) + 1.4, v.z, 6); } }
+function gainXP(v, n) { v.xp += n; if (v.xp >= v.lv * 40 && v.lv < 40) { v.xp = 0; v.lv++; const b = G.bm.get(v.job), k = v.guard ? pick(['might', 'nerve']) : b ? BT[b.k].stat : pick(Object.keys(STATS)); v.s[k] = Math.min(10, v.s[k] + 1); v.hp = Math.min(vmax(v), v.hp + 8); HOOK.fx('level', v.x, yAt(v.x, v.z) + 1.4, v.z, 6); if (HOOK.level) HOOK.level(v); } }
 function hurtV(v, d, e) { if (v.gone) return; if (v.bot) { hurtBot(v, d); return; } if (v.stone > 0) d /= 2.2; if (v.guard) { d /= 1 + armor(v); if (e && pkd(v.a, 'thorn')) { e.hp -= d * .6; if (e.hp <= 0) killE(e); } } v.hp -= d; v.flash = .15; HOOK.fx('hit', v.x, yAt(v.x, v.z) + .8, v.z, 3); if (v.hp <= 0 && !notToday(v)) takeV(v); }
 /* light horror: fallen folk are dragged to a barrow, and can be rescued */
 function takeV(v) {
@@ -247,12 +248,14 @@ function* deliver(v) {
   const { k, n } = v.carry, m = Math.min(n, Math.max(0, G.cap[k] - G.res[k])); G.res[k] += m; v.carry = null; G.stat[k] = (G.stat[k] || 0) + m; HOOK.snd('drop', v.x, v.z); yield* wait(v, .3); return true;
 }
 function findNode(b, D) { let q = 1e9, r = -1; const cx = b.x + b.w / 2, cz = b.z + b.d / 2, R = D.rad; for (let j = Math.max(0, cz - R >> 4); j <= Math.min(CH - 1, cz + R >> 4); j++) for (let i = Math.max(0, cx - R >> 4); i <= Math.min(CH - 1, cx + R >> 4); i++) for (const n of W.chunk[j * CH + i]) if (W.amt[n] > 0 && W.grow[n] >= 1 && !W.res[n] && D.kind.includes(nk(n)) && !(W.bad && W.bad[n] > G.t)) { const d = hyp(nx(n) - cx, nz(n) - cz); if (d < R && d < q) { q = d; r = n; } } return r; }
+/* a village without tools works slowly, so the Smith makes some before anything else */
+const toolsFirst = b => b.k === 'smithy' && G.res.tools < 1 && total(b.out) < 1 && ((b.in.ore || 0) >= 2 || G.res.ore >= 2) && ((b.in.wood || 0) >= 1 || G.res.wood >= 1);
 const OUTCAP = 12, READY = 4;
 /* tap-to-collect: goods wait over the building; anything left waiting is carried in by hand, only slower */
 const ready = b => { if (!b.done) return null; let k = null; for (const r in b.out) if (b.out[r] >= 1 && (!k || b.out[r] > b.out[k])) k = r; return k && total(b.out) >= READY ? k : null; };
 function collect(b) { const got = {}; for (const k in b.out) { const m = Math.min(Math.floor(b.out[k]), Math.floor(G.cap[k] - G.res[k])); if (m > 0) { b.out[k] -= m; G.res[k] += m; got[k] = m; G.stat.got = (G.stat.got || 0) + m; } } b.wait = 0; if (total(got)) for (const v of workersOf(b)) gainXP(v, 1); return got; }
 function* work(v, b) {
-  if (b.q && b.q.length) { yield* craft(v, b); return; } if (b.k === 'workshop') { yield* tinker(v, b); return; } const D = BT[b.k], held = total(b.out);
+  if (b.q && b.q.length && !toolsFirst(b)) { yield* craft(v, b); return; } if (b.k === 'workshop') { yield* tinker(v, b); return; } const D = BT[b.k], held = total(b.out);
   if (held >= OUTCAP * lvOf(b) || (held > 0 && b.st === 'none' && b.wait > 10)) { if (yield* haul(v, b)) return; if (held >= OUTCAP * lvOf(b)) { b.st = 'full'; yield* goIn(v, b); yield* wait(v, 2, 'in'); return; } }
   if (D.gather) {
     const n = findNode(b, D.gather); if (n < 0 && D.gather.kind[0] >= 4) { yield* digDeep(v, b, D); return; } if (n < 0) { b.st = 'none'; yield* goIn(v, b); yield* wait(v, 3, 'in'); return; }
@@ -278,7 +281,7 @@ function* work(v, b) {
       const s = nearestStore(v); if (!s || !(yield* go(v, { b: s.id }))) return; const n = Math.min(6, Math.floor(G.res[k])); if (n < 1) return; G.res[k] -= n; v.carry = { k, n }; yield* wait(v, .3); if (yield* go(v, { b: b.id })) b.in[k] = (b.in[k] || 0) + n; v.carry = null; return;
     }
     if (!(yield* goIn(v, b))) return; b.st = 'ok'; for (const k in R.i) b.in[k] -= R.i[k]; if (sell) G.res[sell[0]] -= sell[0] === 'tools' ? 3 : 8;
-    let p = 0, k = 0; while (p < R.t) { if (b.q && b.q.length && p < R.t * .7) { for (const k in R.i) b.in[k] += R.i[k]; return; } p += DT * workRate(v, D.stat); v.act = 'in'; b.busy = .3; if (++k % 40 === 0) { HOOK.snd(b.k === 'smithy' ? 'anvil' : 'tap', b.x, b.z); if (b.k === 'smithy') HOOK.fx('spark', b.x + b.w / 2, hAt(b.x, b.z) + 1.5, b.z + b.d / 2, 4); } yield; }
+    const low = b.k === 'smithy' && G.res.tools < 2; let p = 0, k = 0; while (p < R.t) { if (b.q && b.q.length && !low && p < R.t * .7) { for (const k in R.i) b.in[k] += R.i[k]; return; } p += DT * workRate(v, D.stat); v.act = 'in'; b.busy = .3; if (++k % 40 === 0) { HOOK.snd(b.k === 'smithy' ? 'anvil' : 'tap', b.x, b.z); if (b.k === 'smithy') HOOK.fx('spark', b.x + b.w / 2, hAt(b.x, b.z) + 1.5, b.z + b.d / 2, 4); } yield; }
     for (const o in R.o) b.out[o] = (b.out[o] || 0) + R.o[o]; gainXP(v, 2); return;
   }
   b.st = b.k === 'alch' ? 'want' : 'ok'; if (yield* goIn(v, b)) { yield* wait(v, 3, 'in'); if (b.k !== 'alch') gainXP(v, .6); }
@@ -408,12 +411,12 @@ const NEED = [2, 4, 7, 10], KT = { 2: [2, 7, 45], 4: [5, 3, 40], 7: [9, 2, 40], 
 function rankBarrows() { const H = G.hall; if (H) G.barrows.filter(b => !b.kind).sort((a, b) => hyp(a.x - H.x, a.z - H.z) - hyp(b.x - H.x, b.z - H.z)).forEach((b, i) => { if (b.need) return; const f = b.hp / b.max; b.need = NEED[Math.min(3, i)]; b.max = 130 * b.need; b.hp = Math.round(b.max * f); }); }
 function spawnE(k, x, z, o = {}) { const T = ET[k], m = nightHp(nightNo()); const e = Object.assign({ id: G.id++, k, x, z, px: x, pz: z, f: rnd(TAU), hp: T.hp * m, max: T.hp * m, ph: rnd(6), cd: 0, tt: 0, tgt: null, rise: 1, slow: 0, dm: 1 }, o); G.e.push(e); HOOK.fx('rise', x, hAt(x, z), z, 10); return e; }
 /* light decides the fight: a creature standing in it is soft and takes half as much again, one in the dark shrugs off a third */
-const litHarm = e => e.home || darkness() < .5 ? 1 : W.ward[cellOf(e.x, e.z)] > WARD ? 1.6 + .2 * (bestLv('chandler') - 1) : .7;
+const litHarm = e => e.home || darkness() < .5 ? 1 : W.ward[cellOf(e.x, e.z)] > WARD ? 1.6 + .2 * (bestLv('chandler') - 1) : .4;
 function hitE(t, d, by) {
   if (!t.k) { if (t.hp <= 0) return; t.hp -= d * .7; t.flash = .15; deeper(t); HOOK.fx('stone', t.x, hAt(t.x, t.z) + 1.5, t.z, 4); HOOK.snd('pick', t.x, t.z); if (t.hp <= 0) breakBarrow(t); return; }
   if (by && by.guard) t.by = by.id; d *= litHarm(t); if (!by && ET[t.k].mail) d *= .5; t.hp -= d; t.flash = .12; HOOK.fx(litHarm(t) > 1 ? 'fire' : 'ash', t.x, yAt(t.x, t.z) + 1, t.z, 4); HOOK.snd('hit', t.x, t.z); if (t.hp <= 0) killE(t); else { if (t.k === 'brood') while ((t.shed || 0) < Math.floor((1 - t.hp / t.max) * 5)) { t.shed = (t.shed || 0) + 1; for (let i = 0; i < 3; i++) spawnE('skitter', t.x + rnd(-1.5, 1.5), t.z + rnd(-1.5, 1.5), { rise: .3, bold: 1 }); } if (!t.wild && t.hp < t.max * .4 && habit('frenzy', nightNo())) { t.wild = 1; t.rage = 12; } }
 }
-function killE(e) { const i = G.e.indexOf(e); if (i < 0) return; G.e.splice(i, 1); G.stat.slain++; if (e.by) fameTo(G.v.find(v => v.id === e.by), ET[e.k].cost); HOOK.fx('ash', e.x, yAt(e.x, e.z) + .8, e.z, ET[e.k].big ? 50 : 16); const D = ET[e.k].drop; if (!G.demo && Math.random() < Math.min(D[2], e.home ? .2 : 1)) addDrop(D[0], (e.home ? 1 : D[1]) * (e.elder ? 4 : e.s > 4 ? 2 : 1), e.x, e.z); if (e.k === 'giant') { addDrop('bone', 6, e.x + 2, e.z); HOOK.snd('crash', e.x, e.z); } relic(e); HOOK.snd('fade', e.x, e.z); if (e.k === 'king') { G.res.gold = Math.min(G.cap.gold, G.res.gold + 25); HOOK.coins(25, e.x, e.z); HOOK.say('The Barrow King crumbles.', 'quiet', e.x, e.z); } }
+function killE(e) { const i = G.e.indexOf(e); if (i < 0) return; G.e.splice(i, 1); G.stat.slain++; if (e.by) { const v = G.v.find(v => v.id === e.by); if (v) v.kills = (v.kills || 0) + 1; fameTo(v, ET[e.k].cost); } HOOK.fx('ash', e.x, yAt(e.x, e.z) + .8, e.z, ET[e.k].big ? 50 : 16); const D = ET[e.k].drop; if (!G.demo && Math.random() < Math.min(D[2], e.home ? .2 : 1)) addDrop(D[0], (e.home ? 1 : D[1]) * (e.elder ? 4 : e.s > 4 ? 2 : 1), e.x, e.z); if (e.k === 'giant') { addDrop('bone', 6, e.x + 2, e.z); HOOK.snd('crash', e.x, e.z); } relic(e); HOOK.snd('fade', e.x, e.z); if (e.k === 'king') { G.res.gold = Math.min(G.cap.gold, G.res.gold + 25); HOOK.coins(25, e.x, e.z); HOOK.say('The Barrow King crumbles.', 'quiet', e.x, e.z); } }
 function breakBarrow(b) {
   b.hp = 0; for (const v of G.v) if (v.guard && hyp(v.x - b.x, v.z - b.z) < 14) fameTo(v, 6); b.back = dayNo() + 4; G.stat.broken = (G.stat.broken || 0) + 1; G.flowDirty = true; HOOK.fx('rubble', b.x, hAt(b.x, b.z), b.z, 40); HOOK.fx('spark', b.x, hAt(b.x, b.z) + 2, b.z, 40); HOOK.snd('crash', b.x, b.z); HOOK.snd('bell', b.x, b.z); G.res.gold = Math.min(G.cap.gold, G.res.gold + 30); HOOK.coins(30, b.x, b.z);
   const f = G.taken.filter(t => t.at === b.id); G.taken = G.taken.filter(t => t.at !== b.id); for (const t of f) { addV(b.x + rnd(-2, 2), b.z + 3 + rnd(2), { n: t.n, s: t.s, lv: t.lv, cloth: t.cloth, w: t.w, a: t.a, hero: t.hero, fame: t.fame, guard: !!(t.w || t.a || t.hero), dread: 40, hp: 30, post: { x: b.x, z: b.z + 5 } }); }
@@ -433,7 +436,7 @@ function tryMove(e, dx, dz, sp) {
 const nightNo = () => dayNo() - (hour() < 12 ? 1 : 0);
 function stepE(e) {
   const T = ET[e.k]; e.px = e.x; e.pz = e.z; if (e.flash > 0) e.flash -= DT; if (e.rise > 0) { e.rise -= DT * 1.2; return; } e.cd -= DT; const day = !isNight(), c0 = cellOf(e.x, e.z), hot = W.ward[c0] > WARD, nn = nightNo(), S = sizeOf(e), shy = T.shy && !e.bold && !e.home && !(e.rage > 0) && !(e.k === 'wailer' && e.lamp); if (e.rage > 0) e.rage -= DT; if (e.dazed > 0) e.dazed -= DT; if (e.chill > 0) { e.chill -= DT; e.cd += DT * .5; } if (e.zz > 0) { e.zz -= DT; if (!T.big || G.n % 60 < 30) { e.act = ''; return; } } let sp = T.sp * DT * (hot && !shy ? .7 : 1) * (e.rage > 0 ? 1.4 : 1) * (e.dazed > 0 ? .4 : 1) * (e.chill > 0 ? .25 : 1) * (habit('haste', nn) && !e.home ? 1.2 : 1);
-  if (e.fire > 0) { e.fire -= DT; e.burn = .3; e.hp -= DT * 6; if (e.hp <= 0) { killE(e); return; } } if (!hot && e.hp < e.max && !e.home && habit('mend', nn)) e.hp = Math.min(e.max, e.hp + e.max * .012 * DT); const hurt = T.dmg * e.dm * (e.rage > 0 ? 1.5 : 1);
+  if (e.fire > 0) { e.fire -= DT; e.burn = .3; e.hp -= DT * 6; if (e.hp <= 0) { killE(e); return; } } if (!hot && e.hp < e.max && !e.home && habit('mend', nn)) e.hp = Math.min(e.max, e.hp + e.max * .012 * DT); const hurt = T.dmg * e.dm * (!e.home && !day && !hot ? 1.8 : 1) * (e.rage > 0 ? 1.5 : 1);
   /* light slows and burns every creature, the big ones less */
   if (hot) { e.hp -= DT * W.ward[c0] / 255 * T.lit * (habit('shroud', nn) ? .6 : 1) * (1 + .25 * (bestLv('chandler') - 1)); e.burn = .3; if (Math.random() < .1) HOOK.fx('spark', e.x, yAt(e.x, e.z) + 1, e.z, 1); if (e.hp <= 0) { killE(e); return; } } else if (e.burn > 0) e.burn -= DT;
   if (day && !e.home) { e.hp -= DT * Math.max(9, e.max / 9); if (Math.random() < .12) HOOK.fx('ash', e.x, yAt(e.x, e.z) + 1, e.z, 1); if (e.hp <= 0) { killE(e); return; } }
@@ -470,16 +473,17 @@ function shoot(x, y, z, t, dmg, S) { G.arrows.push({ x, y, z, t, dmg, a: 0, fire
 
 /* light field: read by dread, by stalkers, and by the renderer */
 /* from its third level the Candle maker's candles cannot be put out, by a creature or by an empty store */
-const isLit = b => b.done && BT[b.k].light && (!(b.snuff > 0) || everLit()) && (b.k === 'hall' || (G.res.light > 0 || everLit() || b.k !== 'lantern') && (b.k === 'lantern' || b.k === 'watch' || b.k === 'chapel' || b.occ > 0));
+const isLit = b => b.done && BT[b.k].light && (!(b.snuff > 0) || everLit()) && (b.k === 'hall' || (G.res.light > 0 || b.k !== 'lantern') && (b.k === 'lantern' || b.k === 'watch' || b.k === 'chapel' || b.occ > 0));
 function splat(L, x, z, r, p) { const x0 = Math.max(0, Math.floor(x - r)), x1 = Math.min(N - 1, Math.ceil(x + r)), z0 = Math.max(0, Math.floor(z - r)), z1 = Math.min(N - 1, Math.ceil(z + r)); for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) { const d = hyp(i + .5 - x, j + .5 - z) / r; if (d < 1) { const k = j * N + i, q = L[k] + p * Math.pow(1 - d, 1.15) * 255; L[k] = q > 255 ? 255 : q; } } }
 /* W.ward is the part of the light that comes from buildings: creatures will not step where it is over WARD */
-const hallR = b => BT.hall.light + 2 * (lvOf(b) - 1);
+/* with no light in store the Hearth itself burns low */
+const hallR = (b, full) => (BT.hall.light + 2 * (lvOf(b) - 1)) * (full || G.res.light > 0 ? 1 : .6);
 const lampR = b => BT.lantern.light * .95 * (b ? 1 + .15 * (lvOf(b) - 1) : 1), lampP = b => b ? .75 + .25 * lvOf(b) : 1;
 const WARD = 76, wardR = (r, p = 1) => r * (1 - Math.pow(WARD / 255 / p, 1 / 1.15));
 function relight() { const L = W.light.fill(0), clouds = l => { for (const c of G.clouds) if (l && c.k === 'glow') splat(L, c.x, c.z, c.r * 2.2, 1.1); else if (l && c.k === 'bright' || l && c.x2 === 'bright') splat(L, c.x, c.z, c.r * 1.7, 1.4); else if (!l && c.k === 'fire') splat(L, c.x, c.z, c.r * 1.5, .9); }, cloaks = l => { for (const v of G.v) if (v.guard && !v.inside) { const g = v.a && v.a.k === 'cloak'; const n = bestLv('watch') - 1; if ((!!g || n > 0) === l) splat(L, v.x, v.z, Math.max(g ? 7 : 4.5, n && 5 + n), Math.max(g ? .95 : .75, n && .8 + .15 * n)); } if (!l && G.bots) for (const b of G.bots) splat(L, b.x, b.z, 6, .9); }; if (darkness() <= .02) { W.ward.fill(0); return; } for (const b of G.b) if (isLit(b)) splat(L, b.x + b.w / 2, b.z + b.d / 2, b.k === 'lantern' ? lampR(b) : b.k === 'hall' ? hallR(b) : BT[b.k].light * .95, b.k === 'hall' ? 1.25 : b.k === 'lantern' ? lampP(b) : 1); clouds(1); cloaks(true); W.ward.set(L); clouds(0); cloaks(false); }
 
 /* which buildings would stand in the dark tonight, worked out from where the hall and Lanterns are */
-const glow = (x, z, extra) => { let s = 0; const add = (X, Z, r, p) => { const d = hyp(X - x, Z - z) / r; if (d < 1) s += p * Math.pow(1 - d, 1.15); }, r = lampR(); for (const b of G.b) if (b.k === 'hall') add(b.x + 2.5, b.z + 2.5, hallR(b), 1.25); else if (b.k === 'lantern') add(b.x + .5, b.z + .5, lampR(b), lampP(b)); if (extra) add(extra[0], extra[1], r, 1); return s * 255 > WARD; };
+const glow = (x, z, extra) => { let s = 0; const add = (X, Z, r, p) => { const d = hyp(X - x, Z - z) / r; if (d < 1) s += p * Math.pow(1 - d, 1.15); }, r = lampR(); for (const b of G.b) if (b.k === 'hall') add(b.x + 2.5, b.z + 2.5, hallR(b, 1), 1.25); else if (b.k === 'lantern') add(b.x + .5, b.z + .5, lampR(b), lampP(b)); if (extra) add(extra[0], extra[1], r, 1); return s * 255 > WARD; };
 const covered = (b, extra) => [[.5, .5], [b.w - .5, .5], [.5, b.d - .5], [b.w - .5, b.d - .5]].every(([i, j]) => glow(b.x + i, b.z + j, extra));
 const inDark = () => G.b.filter(b => !BT[b.k].line && !['hall', 'lantern', 'gate'].includes(b.k) && !covered(b));
 
@@ -505,18 +509,24 @@ function land(a, t, bl, x, z) {
   if (a.spit) { HOOK.fx('spit', x, yAt(x, z) + 1, z, 8); if (!bl) { if (!t.inside) hurtV(t, a.dmg); return; } t.hp -= a.dmg; t.flash = .12; if (habit('scorch', nightNo())) t.fire = 5; if (t.hp <= 0 && G.bm.get(t.id)) destroyB(t); return; }
   if (a.fire && t.k) t.fire = 2.5; if (a.blast) { HOOK.fx('fire', x, yAt(x, z) + .8, z, 8); for (const e of [...G.e]) if (e !== t && hyp(e.x - x, e.z - z) < 2.6) hitE(e, a.dmg * .5); } hitE(t, a.dmg);
 }
+/* the dark calls them. The more of the village lies unlit, the more climb out, on top of what the night had planned */
+function callDark() {
+  if (nightNo() < 2 || hour() > 4 && hour() < 12) return; const l = G.b.filter(b => b.done && !BT[b.k].line && !BT[b.k].gate && b.k !== 'hall'), s = l.length ? l.filter(unlit).length / l.length : 0; if (s < .25) return; if (G.darkN !== nightNo()) { G.darkN = nightNo(); HOOK.say('Too much of the village is dark. More of them are coming.', 'bad'); }
+  let m = budget(nightNo()) * .42 * s; const K = ['husk', 'husk', ...(nightNo() > 2 ? ['stalker'] : []), ...(nightNo() > 8 ? ['brute'] : [])]; while (m > 0) { const k = pick(K); if (ET[k].cost > m && Math.random() > m / ET[k].cost) break; m -= ET[k].cost; const p = spawnPoint(); if (p) riseE({ k }, p); }
+}
 function second() {
   for (const b of [...G.b]) if (b.fire > 0) { b.fire--; b.hp -= 4; HOOK.fx('fire', b.x + rnd(b.w), hAt(b.x, b.z) + 1.4, b.z + rnd(b.d), 3); if (b.hp <= 0) destroyB(b); }
   const occ = {}; let dread = 0; for (const v of G.v) { if (v.inside) occ[v.inside] = (occ[v.inside] || 0) + 1; dread += v.dread; } G.chapelOn = false;
-  let burn = 0; const dk = darkness() > .5; for (const b of G.b) { b.occ = occ[b.id] || 0; if (b.k === 'chapel' && b.occ) G.chapelOn = true; if (b.k === 'lantern' && b.done && dk) burn++; if (b.done && BT[b.k].job) { const n = workersOf(b).length; if (!n) b.st = 'idle'; else if (b.st === 'idle') b.st = 'ok'; } }
-  G.res.light = Math.max(0, G.res.light - burn * .035 * (G.mod === 'storm' ? 2 : 1)); G.res.water = Math.max(0, G.res.water - G.v.length * .0105); G.res.tools = Math.max(0, G.res.tools - G.v.length * .0003);
-  if (dk && burn && G.res.light <= 0 && !G.flags.nowood) { G.flags.nowood = 1; HOOK.say('No light left. The lanterns are out!', 'bad'); } if (G.res.water < 1 && !G.flags.dry) { G.flags.dry = 1; HOOK.say('The water has run out. Collect from the Well or build another.', 'bad'); } if (G.res.water > 8) G.flags.dry = 0; if (G.res.light > 5) G.flags.nowood = 0;
+  let burn = 0; const dk = darkness() > .5; for (const b of G.b) { b.occ = occ[b.id] || 0; if (b.k === 'chapel' && b.occ) G.chapelOn = true; if (b.k === 'lantern' && b.done && dk) burn += lampBurn(b); if (b.done && BT[b.k].job) { const n = workersOf(b).length; if (!n) b.st = 'idle'; else if (b.st === 'idle') b.st = 'ok'; } }
+  G.res.light = Math.max(0, G.res.light - burn * (G.mod === 'storm' ? 2 : 1)); G.res.water = Math.max(0, G.res.water - G.v.length * .0105); G.res.tools = Math.max(0, G.res.tools - G.v.length * .0003);
+  if (dk && burn && G.res.light <= 0 && !G.flags.nowood) { G.flags.nowood = 1; HOOK.say('No light left. Every Lantern is out, and the Hearth is low!', 'bad'); } if (G.res.water < 1 && !G.flags.dry) { G.flags.dry = 1; HOOK.say('The water has run out. Collect from the Well or build another.', 'bad'); } if (G.res.water > 8) G.flags.dry = 0; if (G.res.light > 5) G.flags.nowood = 0;
   if (G.res.food < 1 && !G.flags.nofood) { G.flags.nofood = 1; HOOK.say('The larder is empty. Folk are going hungry.', 'bad'); } if (G.res.food > 10) G.flags.nofood = 0;
   G.grief = Math.max(0, G.grief - .06); const n = G.v.length || 1; const m = clamp(58 + (G.res.food > n * 2 ? 14 : G.res.food > 0 ? 0 : -25) + (G.beds >= n ? 10 : -12) + (G.chapelOn ? 10 : 0) + Math.min(8, G.b.filter(b => b.k === 'lantern').length) - dread / n * .5 - G.grief - (G.res.water < 1 ? 22 : 0), 0, 100); G.morale += (m - G.morale) * .05;
   for (const r of G.rooms) if (r && r.dig > 0 && (r.dig -= 1) <= 0) { r.dig = 0; recount(); HOOK.snd('bell'); HOOK.say(`${ROOMS[r.k].n} dug out beneath the hall.`, 'good'); }
   const w = G.weather; if (--w.t < 0) { w.t = rnd(50, 120); w.want = Math.random() < .28 ? rnd(.5, 1) : 0; w.windw = rnd(.3, 1); } w.rain += ((w.want || 0) - w.rain) * .06; w.wind += ((w.windw || .5) - w.wind) * .05;
   /* regrowth */
   for (let k = 0; k < W.nn / 40; k++) { const i = G.sapT = (G.sapT + 1) % W.nn; if (W.amt[i] === 0 && W.grow[i] >= 0 && nk(i) < 4) { const c = cellOf(nx(i), nz(i)); if (W.occ[c] || W.road[c]) continue; W.grow[i] += nk(i) === 3 ? .26 : .055; if (W.grow[i] >= 1) { W.grow[i] = 1; W.amt[i] = nk(i) === 3 ? 4 : nk(i) === 2 ? 3 : 5; updPass(c); } HOOK.node(i); } }
+  if (dk && G.n % 160 === 0) callDark();
   if (G.n % 200 === 0) autoStaff();
   for (const b of G.b) b.bare = b.st === 'none' ? (b.bare || 0) + 1 : 0;
   /* barrow keepers */
@@ -525,7 +535,7 @@ function second() {
   const g = goalAt(G.goal); if (g && g.ok(G)) { G.goal++; G.res.gold = Math.min(G.cap.gold, G.res.gold + g.gold); if (g.gem) G.res.gem = Math.min(G.cap.gem, G.res.gem + g.gem); HOOK.say(`Quest complete: ${g.t}.`, 'quiet'); HOOK.quest(g, G.goal); }
 }
 function dawn() {
-  const n = G.v.length; G.spawn = []; G.big = false; G.mod = ''; const night = dayNo() - 1; HOOK.best(night); refill(); findSites(); findThings();
+  const n = G.v.length; G.spawn = []; G.big = false; G.mod = ''; const night = dayNo() - 1; HOOK.best(night); if (night >= WIN && !G.won && !G.demo) { G.won = true; if (HOOK.win) HOOK.win(night); } refill(); findSites(); findThings();
   staffTowers(); if (G.alarm) { G.alarm = false; HOOK.say('Dawn. The bell falls silent.', 'quiet'); }
   G.gift = Math.round(n * G.morale / 160); G.res.gold = Math.min(G.cap.gold, G.res.gold + G.gift); { const h = G.b.filter(b => b.done && BT[b.k].beds).slice(0, G.gift); h.forEach((b, i) => HOOK.coins(Math.floor(G.gift / h.length) + (i < G.gift % h.length), b.x + b.w / 2, b.z + b.d / 2)); }
   for (let i = G.taken.length - 1; i >= 0; i--) if (Math.random() < .18) { const t = G.taken.splice(i, 1)[0], H = G.hall; addV(H.x + 2, H.z + 6, { n: t.n, s: t.s, lv: t.lv, cloth: t.cloth, w: t.w, a: t.a, hero: t.hero, fame: t.fame, guard: !!(t.w || t.a || t.hero), post: { x: H.x + 2, z: H.z + 7 }, dread: 50, hp: 25 }); HOOK.say(`${t.n} walked out of the fog, barefoot and alive.`, 'good'); }

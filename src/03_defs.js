@@ -21,7 +21,7 @@ const BT = {
   mine: { n: 'Ore mine', w: 3, d: 3, h: 3.6, hp: 180, cost: { wood: 25, stone: 10 }, time: 18, job: 3, stat: 'might', gather: { kind: [5], rad: 7, time: 4.6, y: 2, res: 'ore', snd: 'pick' }, cat: 'Gather', d1: 'Digs ore. Must stand within 7 tiles of blue-veined rocks.' },
   mill: { n: 'Windmill', w: 3, d: 3, h: 7, hp: 170, cost: { wood: 25, stone: 15 }, time: 20, cat: 'Make', d1: 'All your Farms give half as much food again. Needs no workers.' },
   bakery: { n: 'Bakery', w: 3, d: 3, h: 4, hp: 170, cost: { wood: 20, stone: 20 }, time: 18, job: 2, stat: 'craft', light: 4, recipe: { i: { flour: 2, wood: 1 }, o: { food: 7 }, t: 7 }, cat: 'Make', d1: 'Bakes 2 flour and 1 wood into 7 food.' },
-  smithy: { n: 'Smithy', w: 3, d: 3, h: 4, hp: 200, cost: { wood: 25, stone: 25 }, time: 22, job: 2, stat: 'craft', light: 5, recipe: { i: { ore: 2, wood: 1 }, o: { tools: 1 }, t: 8 }, cat: 'Make', d1: 'Forges 2 ore and 1 wood into tools. Tools speed all work. Makes weapons and armor for guards.' },
+  smithy: { n: 'Smithy', w: 3, d: 3, h: 4, hp: 200, cost: { wood: 25, stone: 25 }, time: 22, job: 2, stat: 'craft', light: 5, recipe: { i: { ore: 2, wood: 1 }, o: { tools: 2 }, t: 8 }, cat: 'Make', d1: 'Forges 2 ore and 1 wood into tools. Tools speed all work. Makes weapons and armor for guards.' },
   alch: { n: 'Alchemist', w: 3, d: 3, h: 4.4, hp: 170, cost: { wood: 25, stone: 15 }, time: 18, job: 1, stat: 'wits', light: 5, cat: 'Make', d1: 'Brews clouds to throw. Strong ones can go wrong, less often with a clever Alchemist.' },
   market: { n: 'Market', w: 4, d: 3, h: 3.4, hp: 150, cost: { wood: 25, stone: 10 }, time: 16, job: 1, stat: 'craft', market: 1, recipe: { i: {}, o: { gold: 4 }, t: 9 }, cat: 'Make', d1: 'Sells 8 of whatever you have most of for 4 gold.' },
   workshop: { n: 'Workshop', w: 4, d: 3, h: 4.4, hp: 260, cost: { wood: 35, stone: 25, ore: 8 }, time: 24, job: 1, stat: 'craft', light: 5, cat: 'Make', d1: 'The Engineer builds turrets without being asked. Give it time, and it builds something bigger.' },
@@ -51,10 +51,10 @@ const MENU = [
   ['mine', 'Ore for the Smithy', 6, 'craft'], ['smithy', 'Weapons, armor and tools', 6, 'craft'], ['alch', 'Clouds of fire, light, healing', 6, 'craft'], ['workshop', 'An Engineer builds machines', 8, 'craft'], ['market', 'Makes gold by selling extras', 5, 'craft']];
 /* lit: how much light burns it (every creature feels some). shy: will not step into light until it finds the nerve. cost: its share of a night. drop: what is left behind, how many, how often */
 const ET = {
-  husk: { n: 'Husk', hp: 32, sp: 1.7, dmg: 5, rate: 1.2, scale: 1, lit: 4, shy: 1, cost: 1, drop: ['bone', 1, .4], d1: 'Slow. Keeps out of the light. On later nights it may risk it, and burns.' },
-  stalker: { n: 'Stalker', hp: 24, sp: 3.2, dmg: 7, rate: 1, scale: 1, lit: 4, shy: 1, cost: 1.3, drop: ['bone', 1, .4], d1: 'Fast. Hates light.' },
+  husk: { n: 'Husk', hp: 32, sp: 1.7, dmg: 5, rate: 1.2, scale: 1, lit: 4, shy: 1, cost: 1, drop: ['bone', 1, .7], d1: 'Slow. Keeps out of the light. On later nights it may risk it, and burns.' },
+  stalker: { n: 'Stalker', hp: 24, sp: 3.2, dmg: 7, rate: 1, scale: 1, lit: 4, shy: 1, cost: 1.3, drop: ['bone', 1, .7], d1: 'Fast. Hates light.' },
   wailer: { n: 'Wailer', hp: 42, sp: 1.4, dmg: 3, rate: 1.5, scale: 1.1, lit: 2, shy: 1, cost: 2.4, drop: ['gem', 1, .3], d1: 'Puts out Lanterns. Send guards at it first.' },
-  skitter: { n: 'Skitter', hp: 9, sp: 3.7, dmg: 3, rate: .8, scale: .7, lit: 6, shy: 1, cost: .4, drop: ['bone', 1, .1], d1: 'Tiny and quick. Never alone. Light burns it fast.' },
+  skitter: { n: 'Skitter', hp: 9, sp: 3.7, dmg: 3, rate: .8, scale: .7, lit: 6, shy: 1, cost: .4, drop: ['bone', 1, .2], d1: 'Tiny and quick. Never alone. Light burns it fast.' },
   brute: { n: 'Brute', hp: 130, sp: 1.15, dmg: 20, rate: 1.8, scale: 1.9, lit: 2, big: 1, cost: 4.5, drop: ['bone', 4, 1], d1: 'Breaks walls. Light slows it. Hammers hurt it most.' },
   spitter: { n: 'Spitter', hp: 34, sp: 1.6, dmg: 8, rate: 2.6, scale: 1.15, lit: 4, shy: 1, reach: 8, cost: 2, drop: ['herb', 2, .6], d1: 'Spits from outside the light. Go out and get it.' },
   knight: { n: 'Barrow Knight', hp: 80, sp: 1.5, dmg: 12, rate: 1.3, scale: 1.2, lit: 2.5, mail: 1, cost: 2.6, drop: ['bone', 3, .8], d1: 'Its armor stops half of every arrow.' },
@@ -108,13 +108,13 @@ const GOALS = [
   { t: 'Train 2 guards at a Watch house', why: 'Guards fight what comes at night.', open: g => has(g, 'watch') ? 'guards' : 'watch', ok: g => g.v.filter(v => v.guard).length >= 2, gold: 10 },
   { t: 'Plant a Farm', why: 'Berries will not feed everyone for long.', open: () => 'farm', ok: g => has(g, 'farm'), gold: 5 },
   { t: 'Build an Ore mine and a Smithy', why: 'A smith arms your guards.', open: g => has(g, 'mine') ? 'smithy' : 'mine', ok: g => has(g, 'smithy') && has(g, 'mine'), gold: 15 },
-  { t: 'Make a weapon at the Smithy', why: '', open: () => 'smithy', ok: g => !!g.stat.made, gold: 10, gem: 1 },
+  { t: 'Make a weapon at the Smithy', why: '', open: g => !has(g, 'smithy') || has(g, 'mine') || g.res.ore >= 6 ? 'smithy' : 'mine', ok: g => !!g.stat.made, gold: 10, gem: 1 },
   { t: 'Build an Alchemist', why: '', open: () => 'alch', ok: g => has(g, 'alch'), gold: 10 },
   { t: 'Brew a cloud', why: '', open: () => 'alch', ok: g => !!g.stat.brewed, gold: 10, gem: 1 },
   { t: 'Build a Windmill', why: 'Your Farms will give half as much food again.', open: () => 'mill', ok: g => has(g, 'mill'), gold: 15 },
   { t: 'Dig a room under the hall', why: 'Rooms add beds, storage or healing.', open: () => 'hall', ok: g => g.rooms.some(r => r && r.k && !r.dig), gold: 10 },
-  { t: 'Upgrade a Watchtower', why: '', open: () => 'tower', ok: g => g.b.some(b => b.k === 'tower' && b.lv > 1), gold: 15 },
+  { t: 'Upgrade a Watchtower', why: '', open: g => has(g, 'mine') || g.res.ore >= 5 ? 'tower' : 'mine', ok: g => g.b.some(b => b.k === 'tower' && b.lv > 1), gold: 15 },
   { t: 'Send guards to break a barrow', why: 'Creatures come from barrows. Fewer barrows, quieter nights.', open: () => 'guards', ok: g => !!g.stat.broken, gold: 40, gem: 2 }
 ];
 /* after the list there is always one more quest */
-const goalAt = i => { const j = i - GOALS.length; if (j < 0) return GOALS[i]; const r = j / 3 | 0, n = 10 + 5 * r; return [{ t: `Hold the hall through night ${n}`, open: () => 'nights', ok: () => dayNo() > n, gold: 40, gem: 2 }, { t: `Break into ${2 + r} places in all`, open: () => 'guards', ok: g => (g.stat.broken || 0) >= 2 + r, gold: 40, gem: 2 }, { t: `Bring a weapon, armor or tower to level ${3 + r}`, open: () => 'smithy', ok: g => g.b.some(b => b.lv >= 3 + r) || g.v.some(v => v.w && v.w.lv >= 3 + r || v.a && v.a.lv >= 3 + r) || (g.items || []).some(q => q.lv >= 3 + r), gold: 30, gem: 3 + r }][j % 3]; };
+const goalAt = i => { const j = i - GOALS.length; if (j < 0) return GOALS[i]; const r = j / 3 | 0, n = 10 + 5 * r; return [{ t: n === 10 ? 'Survive 10 nights' : `Hold the hall through night ${n}`, open: () => 'nights', ok: () => dayNo() > n, gold: 40, gem: 2 }, { t: `Break into ${2 + r} places in all`, open: () => 'guards', ok: g => (g.stat.broken || 0) >= 2 + r, gold: 40, gem: 2 }, { t: `Bring a weapon, armor or tower to level ${3 + r}`, open: () => 'smithy', ok: g => g.b.some(b => b.lv >= 3 + r) || g.v.some(v => v.w && v.w.lv >= 3 + r || v.a && v.a.lv >= 3 + r) || (g.items || []).some(q => q.lv >= 3 + r), gold: 30, gem: 3 + r }][j % 3]; };

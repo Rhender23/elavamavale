@@ -1,0 +1,7 @@
+/* What a village earns, spends and wastes each day, played by the same hands as nights.js.  usage: node econ.js seed [last day] [mode] */
+const fs=require('fs'),cp=require('child_process');const[seed,last,mode]=[+process.argv[2]||1,+process.argv[3]||16,process.argv[4]||'good'];
+let s=fs.readFileSync(__dirname+'/nights.js','utf8').replace("+process.argv[3]||1","+process.argv[3]||1");
+s=s.replace('while(!over&&dayNo()<=${last}){step();',`const K=['wood','stone','food','water','light','gold','ore','tools','bone','herb'],E={};let P={...G.res};const rows=[];while(!over&&dayNo()<=\${last}){step();{const d=dayNo(),e=E[d]=E[d]||{n:0};e.n++;for(const k of K){const o=e[k]=e[k]||[0,0,0,0,0],q=G.res[k]-P[k];if(q>0)o[0]+=q;else o[1]-=q;if(G.res[k]>=G.cap[k]-1)o[2]++;if(G.res[k]<(k==='food'||k==='water'?G.v.length:k==='light'?2:4))o[3]++;o[4]=G.res[k]}P={...G.res};e.pop=G.v.length;e.b=G.b.length;e.lamp=cnt('lantern');e.dk=inDark().length}`);
+s=s.replace("console.log('== ${mode}","for(const d in E){const e=E[d];console.log(('day '+d).padEnd(7)+' folk '+String(e.pop).padStart(2)+' bld '+String(e.b).padStart(3)+' lamps '+String(e.lamp).padStart(2)+' | '+K.map(k=>{const o=e[k];return k+' +'+Math.round(o[0])+' -'+Math.round(o[1])+(o[2]>e.n*.1?' FULL'+Math.round(o[2]/e.n*100):'')+(o[3]>e.n*.1?' out'+Math.round(o[3]/e.n*100):'')}).join(' | '))}console.log('== ${mode}");
+fs.writeFileSync('/tmp/_econ.js',s.replace("__dirname+'/../src/'","'"+__dirname+"/../src/'"));
+console.log(cp.execFileSync('node',['/tmp/_econ.js',mode,seed,last]).toString());

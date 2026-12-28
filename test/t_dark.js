@@ -1,7 +1,7 @@
 /* creatures take what stands in the dark first; barns, prices, the Hearth's upgrades and stone walls. usage: node t_dark.js [w h] */
 const{open}=require('./lib');(async()=>{const W0=+process.argv[2]||390,H0=+process.argv[3]||844,{b,p,errs}=await open(W0,H0,{touch:W0<900});let bad=0;
 const T=async(n,c)=>{let r;try{r=await p.evaluate(`(()=>{${c}})()`)}catch(e){r={ok:false,e:String(e).slice(0,300)}}if(!r.ok)bad++;console.log(r.ok?'PASS':'FAIL',n,JSON.stringify(r))};
-await p.evaluate(`LOOP.hold=true;window.fresh=()=>{initWorld(genWorld(77,512));newGame();G.guide=null;G.goal=GOALS.length;G.mod=null;for(const k of RES)G.res[k]=G.cap[k]};window.setT=h=>{G.t=(Math.floor(G.t/DAY)+1+(h-8)/24)*DAY};
+await p.evaluate(`LOOP.hold=true;MEET.push=()=>0;window.fresh=()=>{initWorld(genWorld(77,512));newGame();G.guide=null;G.goal=GOALS.length;G.mod=null;for(const k of RES)G.res[k]=G.cap[k]};window.setT=h=>{G.t=(Math.floor(G.t/DAY)+1+(h-8)/24)*DAY};
 window.lone=(k,r)=>{for(let i=0;i<400;i++){const a=i*.7,x=G.hall.x+2+Math.cos(a)*(r+i/40)|0,z=G.hall.z+2+Math.sin(a)*(r+i/40)|0;if(canPlace(k,x,z,0).ok&&findPath(x-1.5,z-1.5,{b:G.hall.id}))return addB(k,x,z,0,true)}};
 window.putE=(k,x,z)=>{for(let i=0;i<200;i++){const X=x+rnd(-3,3),Z=z+rnd(-3,3),c=cellOf(X,Z);if(W.pass[c]&&!W.occ[c]){const e=spawnE(k,X,Z);e.rise=0;return e}}};
 window.runN=s=>{for(let i=0;i<s*20&&!G.over;i++){step();G.spawn=[];if(G.ev)answer(EVENTS[G.ev].opts.length-1)}};window.hideAll=()=>{for(const v of G.v)v.inside=G.hall.id;G.alarm=true};fresh();worldTextures();enter();modal(null)`);

@@ -1,5 +1,5 @@
 // caves, dungeons, portals and every choice of every pop-up, checked without a screen: node test/t_sites.js
-const fs=require('fs'),vm=require('vm'),p=__dirname+'/../src/';const src=['01_util','02_worldgen','03_defs','04_sim','04b_craft','04c_sites','04d_more','04e_heroes','04f_events','04g_rooms'].map(f=>fs.readFileSync(p+f+'.js','utf8')).join('\n');
+const fs=require('fs'),vm=require('vm'),p=__dirname+'/../src/';const src=['01_util','02_worldgen','03_defs','04_sim','04b_craft','04c_sites','04d_more','04e_heroes','04f_events','04g_rooms','04h_people'].map(f=>fs.readFileSync(p+f+'.js','utf8')).join('\n');
 vm.runInThisContext(src+`;let bad=0;const ok=(n,c,x='')=>{if(!c)bad++;console.log((c?'PASS ':'FAIL ')+n+(x!==''?' ['+x+']':''))};
 const fresh=s=>{initWorld(genWorld(s,512));newGame(true);HOOK.event=()=>{};G.ev=null};const run=s=>{for(let i=0;i<s/DT;i++)step()};
 {let miss=0,n=0;for(let s=1;s<=5;s++){fresh(s);for(const k of ['cave','cave','dungeon','portal','portal','dungeon']){n++;const b=addSite(k);if(!b){miss++;continue}if(!(W.flow[cellOf(b.x,b.z)]<320)||W.occ[cellOf(b.x,b.z)])miss++}}ok('every place finds reachable ground',!miss,miss+' of '+n)}

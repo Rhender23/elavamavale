@@ -1,6 +1,6 @@
 # Elavamavale
 
-A village builder with a touch of light horror. Build by day, keep your people safe by night, and see how many nights you can last.
+A village builder with a touch of light horror. Build by day, keep your lights burning by night, and survive 10 nights. After that you can keep playing for as long as the village lasts.
 
 ## Play
 
@@ -8,7 +8,7 @@ A village builder with a touch of light horror. Build by day, keep your people s
 
 Or download `elavamavale.html` and open it in a browser that supports WebGL 2. It is one file and works offline, on phones and computers. The game saves itself in the browser.
 
-The version is in the bottom right corner of the title screen. This is v12.
+The version is in the bottom right corner of the title screen. This is v13.
 
 ## Change it
 
