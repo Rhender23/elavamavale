@@ -19,7 +19,7 @@ HOOK.save = save;
 function centre(snap) { const H = G.hall; CAM.mode = 'iso'; CAM.tx = H.x + 2.5; CAM.tz = H.z + 4.5; CAM.tdist = innerWidth < innerHeight ? 46 : 52; if (snap) { CAM.x = CAM.tx; CAM.z = CAM.tz; CAM.y = hAt(CAM.x, CAM.z) + .6; } }
 async function makeWorld(seed, demo) { const w = await genWorldAsync(seed); G = null; initWorld(w); newGame(true); G.demo = demo; relight(); worldTextures(); MB = null; FX.l.length = 0; }
 /* raised with every update, and shown on the title screen */
-const VERSION = 16;
+const VERSION = 17;
 function titleButtons() { $('#ver').textContent = `v${VERSION}`; { const r = RECORD.get(); $('#tag').textContent = r ? `Your best: ${r} night${r > 1 ? 's' : ''}` : 'Look after a small village. Build by day, survive 10 nights.'; } set($('#tbtn'), UI.hasSave ? `<button class="on" data-a="continue">Continue</button><button class="s" data-a="slots">All villages</button>` : `<button class="on" data-a="start">Start</button>`); }
 function enter() { document.body.classList.remove('t'); $('#toast').textContent = ''; UI.chron = []; UI.speed = UI.lastSpeed = 1; modal(null); deselect(); PT.clear(); ges = null; refresh(true); }
 /* the title-screen village is a real running game, so starting simply hands it over */
@@ -34,7 +34,7 @@ function frame(ts) {
 function tick(dt, real = dt) {
   LOOP.t += dt; const spd = UI.modal ? 0 : G.demo ? 1 : UI.speed; LOOP.acc += dt * spd; let n = 0; const t0 = performance.now(); while (LOOP.acc >= DT && n < 16) { step(); LOOP.acc -= DT; n++; if (performance.now() - t0 > 40) break; } if (LOOP.acc > DT * 2) LOOP.acc = 0;
   if (G.demo) { const H = G.hall; if (!H || dayNo() > 1 && hour() > 7 && hour() < 8) { UI.busy = true; makeWorld(W.seed, true).then(() => { UI.busy = false; }); return; } CAM.mode = 'iso'; CAM.isoYaw = .75 + (RM.matches ? 0 : LOOP.t * .035); CAM.tx = H.x + 2.5; CAM.tz = H.z + 3.5; CAM.tdist = innerWidth < innerHeight ? 44 : 40; } else keyMove(dt);
-  const al = clamp(LOOP.acc / DT); FX.step(dt * Math.min(2, spd)); CAM.update(dt, al);
+  const al = clamp(LOOP.acc / DT); FX.step(dt * (FX.show > 0 || FX.rk.length ? 1 : Math.min(2, spd))); CAM.update(dt, al);
   if (!G.demo) { const v = CAM.mode === 'follow' && G.v.find(v => v.id === CAM.who), d = v ? v.dread / 100 : darkness() * .25 * clamp(G.e.length / 6); UI.dread = lerp(UI.dread, RM.matches ? d * .5 : d, dt * 2); }
   resize(Math.round(innerWidth * Math.min(3, devicePixelRatio || 1)), Math.round(innerHeight * Math.min(3, devicePixelRatio || 1))); render(al, LOOP.t, dt * spd, ghosts()); overlay(LOOP.t); names(); pops(); rewards(); COACH.point();
   if ((LOOP.uiT -= dt) < 0) { LOOP.uiT = .2; if (!G.demo) { refresh(); minimap(LOOP.t); } SND.tick(.2); }

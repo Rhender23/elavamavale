@@ -4,7 +4,7 @@ const RES = ['wood', 'stone', 'food', 'tools', 'gold', 'ore', 'grain', 'flour', 
 const RNAME = { wood: 'Wood', stone: 'Stone', food: 'Food', tools: 'Tools', gold: 'Gold', ore: 'Ore', grain: 'Grain', flour: 'Flour', water: 'Water', light: 'Light', herb: 'Herbs', bone: 'Bones', gem: 'Gems', moss: 'Grave moss', tooth: 'King\'s tooth', honey: 'Black honey', salt: 'Moon salt', eye: 'Spare eye', feather: 'Burnt feather', root: 'Loud root', ink: 'Cave ink' };
 const RCOL = { wood: 0x9a6a42, stone: 0x9b9aa3, food: 0xc9573a, tools: 0x7f93a8, gold: 0xe6b84a, ore: 0x5d6f8c, grain: 0xdcb45a, flour: 0xeadfc8, water: 0x6fb0d8, light: 0xffd87a, herb: 0x8fc05a, bone: 0xe6dcc4, gem: 0xb07af0, moss: 0x5f9a6a, tooth: 0xf0e6c8, honey: 0x4a2a18, salt: 0xc8dcf0, eye: 0xf08a8a, feather: 0xe8743c, root: 0xb0784c, ink: 0x3a3a6a };
 const STATS = { might: 'Strength', craft: 'Craft', green: 'Farming', nerve: 'Courage', wits: 'Intelligence' };
-const SLOW = 12 / 7;                         // daylight hours pass slower: 240 seconds of day, 100 of night
+const SLOW = 180 / 140, SLOWN = 120 / 100;   // how much slower the clock runs than G.t: 180 seconds of day, 120 of night
 /* w,d footprint; h model height; time = builder-seconds; job = workers; stat = the skill that speeds the job */
 const BT = {
   hall: { n: 'Hearth Hall', w: 5, d: 5, h: 7.5, hp: 700, cost: {}, time: 1, store: 60, beds: 8, light: 12, d1: 'The heart of the vale. Stores goods, shelters folk, and hides the Undercroft below.' },

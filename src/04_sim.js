@@ -493,7 +493,7 @@ const inDark = () => G.b.filter(b => !BT[b.k].line && !['hall', 'lantern', 'gate
 
 /* ----- one fixed step ----- */
 function step() {
-  if (G.over) return; let hold = 0; if (G.guide != null && dayNo() === 1 && hour() > 15.8) hold = 1; /* the sun waits for the guide */ const h0 = hour(); if (!hold) G.t += h0 >= 6 && h0 < 20 ? DT / SLOW : DT; const h1 = hour(); PF.budget = 9000; G.n = (G.n || 0) + 1;
+  if (G.over) return; let hold = 0; if (G.guide != null && dayNo() === 1 && hour() > 15.8) hold = 1; /* the sun waits for the guide */ const h0 = hour(); if (!hold) G.t += h0 >= 6 && h0 < 20 ? DT / SLOW : DT / SLOWN; const h1 = hour(); PF.budget = 9000; G.n = (G.n || 0) + 1;
   const at = h => h0 < h && h1 >= h || h === 0 && h1 < h0;
   if (at(18)) { HOOK.snd('horn'); HOOK.night(dayNo(), nightPlan(dayNo())); }
   if (at(20)) { planNight(); for (const v of G.v) if (!v.guard) resetAI(v); if (HOOK.dusk) HOOK.dusk(); }
@@ -516,7 +516,7 @@ function land(a, t, bl, x, z) {
 /* the dark calls them. The more of the village lies unlit, the more climb out, on top of what the night had planned */
 function callDark() {
   if (nightNo() < 2 || hour() > 4 && hour() < 12) return; const l = G.b.filter(b => b.done && !BT[b.k].line && !BT[b.k].gate && b.k !== 'hall'), s = l.length ? l.filter(unlit).length / l.length : 0; if (s < .25) return; if (G.darkN !== nightNo()) { G.darkN = nightNo(); if (HOOK.need) HOOK.need(); }
-  let m = budget(nightNo()) * (nightNo() < 4 ? .3 * s : 4 * (s - .15) * Math.min(1.5, nightNo() / 4 - .25)); const K = ['husk', 'husk', ...(nightNo() > 2 ? ['stalker'] : []), ...(nightNo() > 8 ? ['brute'] : [])]; while (m > 0) { const k = pick(K); if (ET[k].cost > m && Math.random() > m / ET[k].cost) break; m -= ET[k].cost; const p = spawnPoint(); if (p) riseE({ k }, p); }
+  let m = budget(nightNo()) * (nightNo() < 5 ? .3 * s : 4 * (s - .15) * Math.min(1.5, nightNo() / 4 - .25)); const K = ['husk', 'husk', ...(nightNo() > 2 ? ['stalker'] : []), ...(nightNo() > 8 ? ['brute'] : [])]; while (m > 0) { const k = pick(K); if (ET[k].cost > m && Math.random() > m / ET[k].cost) break; m -= ET[k].cost; const p = spawnPoint(); if (p) riseE({ k }, p); }
 }
 function second() {
   for (const b of [...G.b]) if (b.fire > 0) { b.fire--; b.hp -= 4; HOOK.fx('fire', b.x + rnd(b.w), hAt(b.x, b.z) + 1.4, b.z + rnd(b.d), 3); if (b.hp <= 0) destroyB(b); }
@@ -531,7 +531,7 @@ function second() {
   const w = G.weather; if (--w.t < 0) { w.t = rnd(50, 120); w.want = Math.random() < .28 ? rnd(.5, 1) : 0; w.windw = rnd(.3, 1); } w.rain += ((w.want || 0) - w.rain) * .06; w.wind += ((w.windw || .5) - w.wind) * .05;
   /* regrowth */
   for (let k = 0; k < W.nn / 40; k++) { const i = G.sapT = (G.sapT + 1) % W.nn; if (W.amt[i] === 0 && W.grow[i] >= 0 && nk(i) < 4) { const c = cellOf(nx(i), nz(i)); if (W.occ[c] || W.road[c]) continue; W.grow[i] += nk(i) === 3 ? .26 : .055; if (W.grow[i] >= 1) { W.grow[i] = 1; W.amt[i] = nk(i) === 3 ? 4 : nk(i) === 2 ? 3 : 5; updPass(c); } HOOK.node(i); } }
-  if (dk && G.n % 160 === 0) callDark();
+  if (dk && G.n % 200 === 0) callDark();
   if (G.n % 200 === 0) autoStaff();
   for (const b of G.b) b.bare = b.st === 'none' ? (b.bare || 0) + 1 : 0;
   /* barrow keepers */

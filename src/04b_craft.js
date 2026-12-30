@@ -101,7 +101,8 @@ const nearDrop = v => { let q = 60, r = null; const H = G.hall; if (H) for (cons
 /* ----- the plan for a night ----- */
 const nightHp = n => (1 + .055 * Math.max(0, Math.min(n, 50) - 4)) * (habit('thick', n) ? 1.2 : 1) * past(n), nightDmg = n => (1 + .045 * Math.max(0, Math.min(n, 50) - 5)) * past(n);
 /* how much comes: rises fast at first, then steadily, and never stops */
-const budget = n => (n <= 5 ? 1.2 + 2.1 * n : n <= 15 ? 11.7 + 3.4 * (n - 5) : n <= 50 ? 45.7 + 1.1 * (n - 15) : 84 + .3 * (n - 50));
+/* nights are long, so each one brings a little less at a time */
+const budget = n => .87 * (n <= 5 ? 1.2 + 2.1 * n : n <= 15 ? 11.7 + 3.4 * (n - 5) : n <= 50 ? 45.7 + 1.1 * (n - 15) : 84 + .3 * (n - 50));
 function planNight() {
   const n = dayNo(), al = barrowsUp().length, P = nightPlan(n), X = P[2], S = [], h = k => habit(k, n), pop = clamp(G.v.length / 18, .55, 1.35), f = (al + 2) / 6 * pop, big = Object.keys(X.add || {}).some(k => ET[k]?.big && k !== 'brute' || k === 'tall' || k === 'elder');
   G.mod = X.mod || ''; const mix = [['husk', Math.max(.8, 3 - n * .06)]]; if (h('stalker')) mix.push(['stalker', h('pack') ? 2 : 1.1]); if (h('wailer')) mix.push(['wailer', .35]); if (h('skitter')) mix.push(['skitter', h('swarm') ? 2.4 : 1.1]); if (h('brute')) mix.push(['brute', .25 + n * .008]); if (h('spitter')) mix.push(['spitter', .5]); if (h('knight')) mix.push(['knight', .3 + n * .03]);

@@ -14,6 +14,6 @@ const QUIRKS = ['Afraid of geese, and of nothing else.', 'Has never lost a card 
 const quirkOf = v => QUIRKS[fid(v) * 7 % QUIRKS.length];
 /* light is the wall around the village. What the Lanterns will burn before morning */
 /* a village with hardly any Lanterns burns candles in the Hearth instead */
-const HEARTHBURN = .28, lampBurn = b => .095 * (1 + .15 * (lvOf(b) - 1)) * (everLit() ? .6 : 1), DARKSEC = 92;
+const HEARTHBURN = .23, lampBurn = b => .062 * (1 + .15 * (lvOf(b) - 1)) * (everLit() ? .6 : 1), DARKSEC = 110;
 const nightBurn = () => { let s = 0; for (const b of G.b) if (b.k === 'lantern' && b.done) s += lampBurn(b); return Math.max(s, HEARTHBURN) * DARKSEC * ((nightPlan(nextNight())[2] || {}).mod === 'storm' ? 2 : 1); };
 const WIN = 10;
